@@ -248,6 +248,12 @@
   top: calc(100% + var(--yk-spacing-xs));
 }
 
+/* The other elements of a multiple selection */
+
+.yk-layer--others .yk-outline {
+  border-width: var(--yk-stroke-thick);
+}
+
 /* Measurement lines (Alt + hover) -------------------------------------- */
 
 .yk-measure-line {

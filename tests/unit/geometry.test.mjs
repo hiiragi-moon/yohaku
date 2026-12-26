@@ -223,3 +223,25 @@ test('translate values are read, moved in steps and written back', () => {
   assert.deepEqual(G.moveValue({ start: { x: 0, y: 0 }, dx: 21, dy: 9, scaleX: 2, scaleY: 2, step: 1 }), { x: 11, y: 5 });
   assert.equal(G.formatTranslate({ x: 20, y: -8 }), '20px -8px');
 });
+
+test('a drag stops on the edges and centres of its neighbours, and moves in steps otherwise', () => {
+  const rect = { left: 100, top: 100, width: 80, height: 40 };
+  const targets = [{ left: 300, top: 97, width: 80, height: 40 }, { left: 300, top: 300, width: 200, height: 40 }];
+  const far = G.snapMove({ rect, dx: 21, dy: 50, targets, threshold: 6, step: 4 });
+  assert.deepEqual(far, { dx: 20, dy: 52, guides: [] });
+
+  // 3px short of the first target's top edge: it stops there, and x still moves in steps.
+  const top = G.snapMove({ rect, dx: 21, dy: -1, targets, threshold: 6, step: 4 });
+  assert.equal(top.dy, -3);
+  assert.equal(top.dx, 20);
+  assert.deepEqual(top.guides, [{ axis: 'x', x: 120, y: 97, length: 260 }]);
+
+  // Centre to centre on x with the second target (centre at 400): 140 + dx = 400.
+  const centre = G.snapMove({ rect, dx: 258, dy: 50, targets, threshold: 6, step: 4 });
+  assert.equal(centre.dx, 260);
+  assert.deepEqual(centre.guides, [{ axis: 'y', x: 400, y: 152, length: 188 }]);
+});
+
+test('union is the box around several rectangles', () => {
+  assert.deepEqual(G.union([{ left: 10, top: 20, width: 30, height: 10 }, { left: 0, top: 25, width: 20, height: 30 }]), { left: 0, top: 20, width: 40, height: 35 });
+});

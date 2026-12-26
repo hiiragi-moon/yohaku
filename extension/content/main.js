@@ -12,6 +12,9 @@
   const SETTINGS_KEY = 'yohaku:settings';
   const DEFAULT_STEP = 4;
   const DRAG_THRESHOLD = 3;
+  /** How close, in screen px, a dragged element must come to a line to stop on it. */
+  const SNAP_DISTANCE = 6;
+  const MAX_SNAP_TARGETS = 80;
   const GAP_PROPS = ['row-gap', 'column-gap'];
   /** While picking, these never reach the page, so links and buttons stay put. */
   const BLOCKED = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick'];
@@ -38,8 +41,15 @@
     pick: true,
     step: DEFAULT_STEP,
     panelPos: null,
-    selected: null,
+    /** Selected elements; the last one is the primary, which the panel and the handles show. */
+    selection: [],
+    /** The layer the last selection sat in. A click picks the element at this depth. */
+    scope: null,
+    /** What the last press on the page did: 'select', 'inside' or 'clear'. */
+    press: null,
     hovered: null,
+    layerHover: null,
+    layers: true,
     alt: false,
     drag: null,
     move: null,
@@ -48,11 +58,13 @@
     changesDirty: true,
     keys: { selection: null, hover: null, measure: null },
   };
+  const primary = () => state.selection[state.selection.length - 1] ?? null;
   let host;
   let shadow;
   let root;
   let overlay;
   let panel;
+  let layers;
   let store;
 
   // Mounting ---------------------------------------------------------------
@@ -88,11 +100,12 @@
       onClose: deactivate,
       onPick: () => setPick(!state.pick),
       onParent: () => move('parent'),
+      onLayers: () => setLayers(!state.layers),
       onCommit: (prop, value, mods) => applyField(prop, value, mods, null),
       onNudge: nudgeField,
       onStep: setStep,
-      onMove: (dx, dy, shift) => state.selected && nudgeMove(dx, dy, shift),
-      onMoveReset: () => state.selected && store.resetProp(state.selected, 'translate'),
+      onMove: nudgeMove,
+      onMoveReset: resetMove,
       onUndo: () => store.undo(),
       onRedo: () => store.redo(),
       onResetAll: () => store.resetAll(),
@@ -105,6 +118,12 @@
       },
     });
     panel.setStep(state.step);
+    layers = Y.layers.create(root, {
+      onSelect: (el, add) => select(el, { add, reveal: true }),
+      onHover: (el) => {
+        state.layerHover = el;
+      },
+    });
 
     // Keep what happens inside our UI away from the page's own shortcuts and click handlers.
     for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick', 'keydown', 'keyup', 'keypress', 'wheel', 'contextmenu']) {
@@ -117,7 +136,7 @@
     ...BLOCKED.map((type) => [window, type, onBlocked, { capture: true }]),
     [window, 'keydown', onKeyDown, { capture: true }],
     [window, 'keyup', onKeyUp, { capture: true }],
-    [window, 'pointercancel', () => endMove(true), { capture: true }],
+    [window, 'pointercancel', endMove, { capture: true }],
     [window, 'blur', onWindowBlur, {}],
     [document, 'pointerleave', onPointerLeave, {}],
   ];
@@ -132,6 +151,7 @@
       // No top layer in this browser: the max z-index on the host still applies.
     }
     for (const [target, type, fn, options] of listeners) target.addEventListener(type, fn, options);
+    layers.setOpen(state.layers);
     state.keys = { selection: null, hover: null, measure: null };
     state.changesDirty = true;
     state.frame = requestAnimationFrame(tick);
@@ -141,11 +161,13 @@
     if (!state.active) return;
     state.active = false;
     endDrag(true);
-    endMove(true);
+    endMove();
     cancelAnimationFrame(state.frame);
     for (const [target, type, fn, options] of listeners) target.removeEventListener(type, fn, options);
     state.hovered = null;
+    state.layerHover = null;
     state.alt = false;
+    layers.setOpen(false);
     host.remove();
   }
 
@@ -158,6 +180,7 @@
       const saved = (await storage?.get(SETTINGS_KEY))?.[SETTINGS_KEY];
       if (!saved) return;
       if ([1, 4, 8].includes(saved.step)) setStep(saved.step, false);
+      if (saved.layers === false) setLayers(false, false);
       if (saved.panel && Number.isFinite(saved.panel.x) && Number.isFinite(saved.panel.y)) {
         state.panelPos = saved.panel;
         panel.setPosition(saved.panel);
@@ -169,7 +192,7 @@
 
   function saveSettings() {
     try {
-      storage?.set({ [SETTINGS_KEY]: { step: state.step, panel: state.panelPos } })?.catch(() => {});
+      storage?.set({ [SETTINGS_KEY]: { step: state.step, panel: state.panelPos, layers: state.layers } })?.catch(() => {});
     } catch {
       // Settings are a convenience; editing still works.
     }
@@ -178,6 +201,14 @@
   function setStep(step, save = true) {
     state.step = step;
     panel.setStep(step);
+    if (save) saveSettings();
+  }
+
+  function setLayers(on, save = true) {
+    state.layers = on;
+    panel.setLayers(on);
+    if (state.active) layers.setOpen(on);
+    if (!on) state.layerHover = null;
     if (save) saveSettings();
   }
 
@@ -237,20 +268,69 @@
   const hasBox = (el) => !!el && el !== host && el.getClientRects().length > 0;
 
   // Selection --------------------------------------------------------------
+  // Layers work the way they do in Figma: a click picks the element at the
+  // depth you are working at, a double click goes one layer down, and
+  // Ctrl / Cmd + click goes straight to the innermost element.
 
-  function select(el, { reveal = false } = {}) {
-    state.selected = el;
+  const parentOf = (el) => {
+    if (el.parentElement) return el.parentElement === document.documentElement ? null : el.parentElement;
+    const rootNode = el.getRootNode();
+    return rootNode instanceof ShadowRoot ? rootNode.host : null;
+  };
+
+  /** True when `el` is `ancestor` or sits inside it, shadow trees included. */
+  function within(el, ancestor) {
+    for (let n = el; n; n = parentOf(n)) {
+      if (n === ancestor) return true;
+    }
+    return false;
+  }
+
+  /** The element on the way from `ancestor` down to `el` that is a child of `ancestor`. */
+  function childToward(el, ancestor) {
+    let n = el;
+    while (n && parentOf(n) !== ancestor) n = parentOf(n);
+    return n;
+  }
+
+  /** A box that fills the window cannot be seen as a layer, so a click looks inside it. */
+  function fillsWindow(el) {
+    if (el === document.body) return true;
+    const r = el.getBoundingClientRect();
+    return r.left <= 0 && r.top <= 0 && r.right >= root.clientWidth && r.bottom >= root.clientHeight;
+  }
+
+  /** What a click on `el` selects. */
+  function layerAt(el, deep) {
+    if (!el || deep) return el;
+    // The nearest layer we have been working in that holds the click decides the depth.
+    for (let scope = state.scope?.isConnected ? state.scope : null; scope; scope = parentOf(scope)) {
+      if (el === scope || !within(el, scope)) continue;
+      const child = childToward(el, scope);
+      if (!fillsWindow(child)) return child;
+      break;
+    }
+    const chain = [];
+    for (let n = el; n; n = parentOf(n)) chain.unshift(n);
+    return chain.find((n) => !fillsWindow(n)) ?? el;
+  }
+
+  function select(el, { reveal = false, add = false } = {}) {
+    if (!el) state.selection = [];
+    else if (!add) state.selection = [el];
+    else if (state.selection.includes(el)) state.selection = state.selection.filter((s) => s !== el);
+    else state.selection = [...state.selection, el];
+    const last = primary();
+    if (last) state.scope = parentOf(last);
     if (el && reveal) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   function move(direction) {
-    const current = state.selected;
+    const current = primary();
     if (!current) return;
     let next = null;
     if (direction === 'parent') {
-      const rootNode = current.getRootNode();
-      next = current.parentElement ?? (rootNode instanceof ShadowRoot ? rootNode.host : null);
-      if (next === document.documentElement) next = null;
+      next = parentOf(current);
     } else if (direction === 'child') {
       next = Array.from(current.children).find(hasBox) ?? Array.from(current.shadowRoot?.children ?? []).find(hasBox);
     } else {
@@ -275,16 +355,24 @@
     return G.affectedSides(side, mods).map((s) => propOf(kind, s));
   }
 
+  const takesGap = (el) => /flex|grid/.test(getComputedStyle(el).display);
+
+  /** Every edit goes to all selected elements. */
+  function setOnSelection(els, prop, value) {
+    for (const el of els) {
+      if (!GAP_PROPS.includes(prop) || takesGap(el)) store.set(el, prop, value);
+    }
+  }
+
   function applyField(prop, value, mods, key) {
-    const el = state.selected;
-    if (!el) return;
+    if (!state.selection.length) return;
     store.begin(key);
-    for (const p of propsFor(prop, mods)) store.set(el, p, value);
+    for (const p of propsFor(prop, mods)) setOnSelection(state.selection, p, value);
     store.commit();
   }
 
   function nudgeField(prop, direction, mods) {
-    const el = state.selected;
+    const el = primary();
     if (!el) return;
     const kind = prop.split('-')[0];
     const current = G.px(getComputedStyle(el).getPropertyValue(prop));
@@ -324,16 +412,32 @@
     return ok;
   }
 
+  // A page transition on the property being dragged would make it lag behind the pointer.
+  function freeze(els) {
+    return els.map((el) => {
+      const saved = { el, value: el.style.getPropertyValue('transition'), priority: el.style.getPropertyPriority('transition') };
+      el.style.setProperty('transition', 'none', 'important');
+      return saved;
+    });
+  }
+
+  function thaw(saved) {
+    for (const { el, value, priority } of saved ?? []) {
+      if (value) el.style.setProperty('transition', value, priority);
+      else el.style.removeProperty('transition');
+    }
+  }
+
   // Dragging a handle ------------------------------------------------------
 
   function onHandleDown(e, kind, side, handle) {
-    const el = state.selected;
+    const el = primary();
     if (e.button !== 0 || !el || state.drag) return;
     e.preventDefault();
     panel.blur();
     const box = readBox(el);
     state.drag = {
-      el,
+      els: state.selection.slice(),
       kind,
       side,
       handle,
@@ -345,7 +449,7 @@
       scaleY: box.scaleY,
       moved: false,
       touched: new Set(),
-      transition: null,
+      transitions: null,
     };
     handle.setPointerCapture(e.pointerId);
     handle.addEventListener('pointermove', onDragMove);
@@ -364,9 +468,7 @@
       if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
       d.moved = true;
       store.begin();
-      // A page transition on margin or padding would make the drag lag behind the pointer.
-      d.transition = { value: d.el.style.getPropertyValue('transition'), priority: d.el.style.getPropertyPriority('transition') };
-      d.el.style.setProperty('transition', 'none', 'important');
+      d.transitions = freeze(d.els);
     }
     const mods = { alt: e.altKey, shift: e.shiftKey };
     const step = G.effectiveStep(state.step, mods.shift && !mods.alt);
@@ -376,11 +478,11 @@
     for (const side of G.SIDES) {
       const prop = propOf(d.kind, side);
       if (sides.includes(side)) {
-        store.set(d.el, prop, value);
+        setOnSelection(d.els, prop, value);
         d.touched.add(side);
       } else if (d.touched.delete(side)) {
         // The modifier was released mid-drag: this side goes back to where it started.
-        store.rollback(d.el, prop);
+        for (const el of d.els) store.rollback(el, prop);
       }
     }
     overlay.setActive(d.kind, sides);
@@ -402,8 +504,7 @@
     delete root.dataset.dragging;
 
     if (d.moved) {
-      if (d.transition.value) d.el.style.setProperty('transition', d.transition.value, d.transition.priority);
-      else d.el.style.removeProperty('transition');
+      thaw(d.transitions);
       store.commit();
     } else if (!cancelled) {
       // A click without a drag: jump to that number in the panel.
@@ -411,38 +512,51 @@
     }
   }
 
-  // Moving the selected element --------------------------------------------
+  // Moving the selection ---------------------------------------------------
   // Pressing on the selection and dragging shifts it with `translate`, which
-  // leaves the layout around it alone.
-
-  /** True when `el` is `ancestor` or sits inside it, shadow trees included. */
-  function within(el, ancestor) {
-    for (let n = el; n; n = n.parentNode ?? n.host) {
-      if (n === ancestor) return true;
-    }
-    return false;
-  }
+  // leaves the layout around it alone. The drag stops where an edge or centre
+  // lines up with a neighbour or the parent, and a guide shows the line.
 
   const readTranslate = (el) => G.parseTranslate(getComputedStyle(el).translate);
+
+  /** The selection without elements that sit inside another selected one: those move with it. */
+  const movable = () => state.selection.filter((el) => !state.selection.some((other) => other !== el && within(el, other)));
 
   function writeTranslate(el, start, next) {
     if (next.x === start.x && next.y === start.y) store.rollback(el, 'translate');
     else store.set(el, 'translate', G.formatTranslate(next));
   }
 
-  function beginMove(e, target) {
-    const el = state.selected;
-    const box = readBox(el);
+  /** Boxes the moving elements can line up with: their parents and their siblings. */
+  function snapTargets(els) {
+    const out = [];
+    for (const parent of new Set(els.map(parentOf))) {
+      if (!parent) continue;
+      for (const el of [parent, ...parent.children]) {
+        if (out.length >= MAX_SNAP_TARGETS) return out;
+        if (els.includes(el) || !hasBox(el)) continue;
+        const r = el.getBoundingClientRect();
+        out.push({ left: r.left, top: r.top, width: r.width, height: r.height });
+      }
+    }
+    return out;
+  }
+
+  function beginMove(e) {
+    const els = movable();
+    const items = els.map((el) => {
+      const box = readBox(el);
+      return { el, start: readTranslate(el), rect: box.rect, scaleX: box.scaleX, scaleY: box.scaleY };
+    });
     state.move = {
-      el,
-      target,
+      items,
       startX: e.clientX,
       startY: e.clientY,
-      start: readTranslate(el),
-      scaleX: box.scaleX,
-      scaleY: box.scaleY,
+      rect: G.union(items.map((item) => item.rect)),
+      // Lines are in screen px, so snapping is for elements that are not scaled.
+      targets: items.every((item) => item.scaleX === 1 && item.scaleY === 1) ? snapTargets(els) : [],
       moved: false,
-      transition: null,
+      transitions: null,
     };
   }
 
@@ -454,33 +568,42 @@
       if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
       m.moved = true;
       store.begin();
-      m.transition = { value: m.el.style.getPropertyValue('transition'), priority: m.el.style.getPropertyPriority('transition') };
-      m.el.style.setProperty('transition', 'none', 'important');
+      m.transitions = freeze(m.items.map((item) => item.el));
     }
+    // Shift is for fine work: 1px steps and no snapping.
     const step = G.effectiveStep(state.step, e.shiftKey);
-    writeTranslate(m.el, m.start, G.moveValue({ start: m.start, dx, dy, scaleX: m.scaleX, scaleY: m.scaleY, step }));
+    const to = G.snapMove({ rect: m.rect, dx, dy, targets: e.shiftKey ? [] : m.targets, threshold: SNAP_DISTANCE, step });
+    for (const item of m.items) {
+      writeTranslate(item.el, item.start, { x: item.start.x + to.dx / item.scaleX, y: item.start.y + to.dy / item.scaleY });
+    }
+    overlay.renderGuides(to.guides);
   }
 
-  function endMove(cancelled) {
+  function endMove() {
     const m = state.move;
     if (!m) return;
     state.move = null;
-    if (m.moved) {
-      if (m.transition.value) m.el.style.setProperty('transition', m.transition.value, m.transition.priority);
-      else m.el.style.removeProperty('transition');
-      store.commit();
-    } else if (!cancelled && m.target !== m.el) {
-      // A click without a drag on something inside the selection: select that.
-      select(m.target);
-    }
+    overlay.renderGuides([]);
+    if (!m.moved) return;
+    thaw(m.transitions);
+    store.commit();
   }
 
   function nudgeMove(dx, dy, shift) {
-    const el = state.selected;
+    const els = movable();
+    if (!els.length) return;
     const step = G.effectiveStep(state.step, shift);
-    const start = readTranslate(el);
-    store.begin(`move:${uid(el)}`);
-    writeTranslate(el, { x: NaN, y: NaN }, { x: start.x + dx * step, y: start.y + dy * step });
+    store.begin(`move:${els.map(uid).join(',')}`);
+    for (const el of els) {
+      const start = readTranslate(el);
+      store.set(el, 'translate', G.formatTranslate({ x: start.x + dx * step, y: start.y + dy * step }));
+    }
+    store.commit();
+  }
+
+  function resetMove() {
+    store.begin();
+    for (const el of state.selection) store.restore(el, 'translate');
     store.commit();
   }
 
@@ -504,7 +627,7 @@
       if (Math.hypot(e.clientX - state.quiet.x, e.clientY - state.quiet.y) < DRAG_THRESHOLD) return;
       state.quiet = null;
     }
-    state.hovered = isOurs(e) ? null : elementAt(e.clientX, e.clientY);
+    state.hovered = isOurs(e) ? null : layerAt(elementAt(e.clientX, e.clientY), e.ctrlKey || e.metaKey);
   }
 
   function onPointerLeave() {
@@ -515,21 +638,43 @@
     if (!state.pick || isOurs(e) || e.button !== 0) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    if (e.type === 'pointerup') endMove(false);
+    if (e.type === 'pointerup') endMove();
+    if (e.type === 'dblclick') enterLayer(e);
     if (e.type !== 'pointerdown') return;
     // preventDefault keeps focus where it was, so commit a half-typed field first.
     panel.blur();
     const el = elementAt(e.clientX, e.clientY);
-    if (!state.selected) {
-      if (el) select(el);
-    } else if (el && within(el, state.selected)) {
-      beginMove(e, el);
-    } else {
+    const deep = e.ctrlKey || e.metaKey;
+    if (!el) return;
+    if (e.shiftKey) {
+      // Shift adds to the selection, or takes away what is already in it.
+      select(layerAt(el, deep), { add: true });
+      state.press = 'select';
+    } else if (deep) {
+      select(el);
+      state.press = 'select';
+    } else if (state.selection.some((s) => within(el, s))) {
+      beginMove(e);
+      state.press = 'inside';
+    } else if (state.selection.length) {
       // A click away from the selection clears it first; the next click selects.
       select(null);
       state.hovered = null;
       state.quiet = { x: e.clientX, y: e.clientY };
+      state.press = 'clear';
+    } else {
+      select(layerAt(el, false));
+      beginMove(e);
+      state.press = 'select';
     }
+  }
+
+  /** A double click on the selection goes one layer down, toward the pointer. */
+  function enterLayer(e) {
+    const current = primary();
+    const el = elementAt(e.clientX, e.clientY);
+    if (state.press !== 'inside' || !current || !el || el === current || !within(el, current)) return;
+    select(childToward(el, current));
   }
 
   function handled(e) {
@@ -562,11 +707,11 @@
     }
     if (e.key === 'Escape') {
       handled(e);
-      if (state.selected) select(null);
+      if (state.selection.length) select(null);
       else deactivate();
       return;
     }
-    if (ours || mod || e.altKey || !state.selected) return;
+    if (ours || mod || e.altKey || !state.selection.length) return;
 
     if (e.key === 'Enter') move(e.shiftKey ? 'parent' : 'child');
     else if (e.key === 'Tab') move(e.shiftKey ? 'previous' : 'next');
@@ -589,7 +734,7 @@
 
   function onWindowBlur() {
     state.alt = false;
-    endMove(true);
+    endMove();
   }
 
   // Frame loop -------------------------------------------------------------
@@ -598,22 +743,26 @@
 
   function tick() {
     state.frame = requestAnimationFrame(tick);
-    if (state.selected && !state.selected.isConnected) state.selected = null;
+    if (state.selection.some((el) => !el.isConnected)) state.selection = state.selection.filter((el) => el.isConnected);
     if (state.hovered && !state.hovered.isConnected) state.hovered = null;
+    if (state.layerHover && !state.layerHover.isConnected) state.layerHover = null;
     const viewport = { width: root.clientWidth, height: root.clientHeight };
 
-    const selected = state.selected;
+    const selected = primary();
+    const others = state.selection.slice(0, -1).map((el) => readBox(el).rect);
     const selBox = selected ? readBox(selected) : null;
     const selInfo = selBox ? describeBox(selected, selBox) : null;
-    const moved = !!selected && store.has(selected, 'translate');
-    const selKey = JSON.stringify([selBox, selInfo, viewport, moved]);
+    const moved = state.selection.some((el) => store.has(el, 'translate'));
+    const selKey = JSON.stringify([selBox, selInfo, viewport, moved, others]);
     if (selKey !== state.keys.selection) {
       state.keys.selection = selKey;
       overlay.renderSelection(selBox && { box: selBox, ...selInfo }, viewport);
+      overlay.renderOthers(others);
       panel.setSelection(
         selBox && {
           ...selInfo,
-          hasParent: !!selected.parentElement && selected.parentElement !== document.documentElement,
+          count: state.selection.length,
+          hasParent: state.selection.length === 1 && !!parentOf(selected),
           gapEnabled: selBox.gapEnabled,
           moved,
           values: {
@@ -623,8 +772,10 @@
         },
       );
     }
+    layers.update(state.selection);
 
-    const hovered = !state.drag && !state.move && state.hovered !== selected ? state.hovered : null;
+    const pointed = state.layerHover ?? state.hovered;
+    const hovered = !state.drag && !state.move && !state.selection.includes(pointed) ? pointed : null;
     const hoverBox = hovered ? readBox(hovered) : null;
     const hoverInfo = hoverBox ? describeBox(hovered, hoverBox) : null;
     const hoverKey = JSON.stringify([hoverBox, hoverInfo, viewport]);

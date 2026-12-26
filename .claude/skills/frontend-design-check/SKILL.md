@@ -49,7 +49,7 @@ State, in this order: lint result, test counts, which screenshots were looked at
 | Mistake | Instead |
 | --- | --- |
 | Lint and tests pass, so the screenshots are skipped | Tests do not see overlap, wrapping or misalignment. Look at the images. |
-| Looking at one screenshot | A change to the panel shows up in all thirteen states. |
+| Looking at one screenshot | A change to the panel shows up in every state. |
 | `padding: 10px` "just this once" | `var(--yk-spacing-m-nudge)`. The lint fails anyway. |
 | Adding a hint sentence, a badge or a confirmation dialog | `DESIGN.md` section 5: use a `title`, no badge, make it undoable. |
 | Checking Japanese only | Also run `node scripts/screenshots.mjs --locale en-US --out <dir>` when copy or widths change. |

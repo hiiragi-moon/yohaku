@@ -41,7 +41,10 @@ async function clickCorner(selector, index = 0, dx = 6, dy = 6) {
     await page.waitForTimeout(50);
   }
   const box = await page.locator(selector).nth(index).boundingBox();
+  // Ctrl + click selects the element under the pointer, whatever layer it is in.
+  await page.keyboard.down('Control');
   await page.mouse.click(box.x + dx, box.y + dy);
+  await page.keyboard.up('Control');
   await page.waitForTimeout(80);
 }
 
@@ -72,7 +75,9 @@ try {
   // 4. Several edits: the change list and the copy button.
   await u.field('margin-bottom').fill('24');
   await u.field('margin-bottom').press('Enter');
-  await clickCorner('#hero', 0, 4, 4);
+  // The hero's corner is under the layers panel, so pick it from its row there.
+  await u.field('margin-bottom').press('Escape');
+  await u.layerRow('section#hero').locator('.yk-layer-row__select').click();
   await u.field('padding-top').fill('48');
   await u.field('padding-top').press('Alt+Enter');
   await clickCorner('.cards', 0, 5, 5);
@@ -115,6 +120,30 @@ try {
   await u.action('collapse').click();
   await shot('10-collapsed');
   await u.action('collapse').click();
+
+  // 14. Two cards selected with Shift + click.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  // The first card's corner can be under the layers panel, so use the other two.
+  await clickCorner('.card', 1);
+  const other = await page.locator('.card').nth(2).boundingBox();
+  await page.keyboard.down('Shift');
+  await page.mouse.click(other.x + 6, other.y + 6);
+  await page.keyboard.up('Shift');
+  await page.mouse.move(1100, 36);
+  await shot('14-multiple');
+
+  // 15. Moving a card: it stops in line with its neighbour, and guides show the lines.
+  await clickCorner('.card', 1);
+  const from = await page.locator('.card').nth(1).boundingBox();
+  const to = await page.locator('.card').nth(2).boundingBox();
+  await page.mouse.move(from.x + 40, from.y + 40);
+  await page.mouse.down();
+  const section = await page.locator('.cards').boundingBox();
+  // A few px short of "left edge on the second card, top edge on the section's bottom edge".
+  await page.mouse.move(from.x + 40 + (to.x - from.x) - 3, from.y + 40 + (section.y + section.height - from.y) + 3, { steps: 6 });
+  await shot('15-snapping');
+  await page.mouse.up();
+  await page.keyboard.press('Control+z');
 
   // 11–12. Small window (Fluent "small", 320–479px): the panel docks as a bottom sheet.
   await page.setViewportSize(SMALL);

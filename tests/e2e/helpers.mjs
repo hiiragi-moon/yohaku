@@ -104,6 +104,10 @@ export function ui(page) {
     selectionTag: root.locator('.yk-layer--selection .yk-tag'),
     changes: root.locator('.yk-change'),
     step: (n) => root.locator(`.yk-segment__option[data-step="${n}"]`),
+    layers: root.locator('.yk-layers'),
+    layerRow: (label) => root.locator('.yk-layer-row', { has: page.getByRole('button', { name: label, exact: true }) }),
+    guides: root.locator('.yk-guide:not([hidden])'),
+    otherOutlines: root.locator('.yk-layer--others .yk-outline:not([hidden])'),
     measureValues: root.locator('.yk-measure-value:not([hidden])'),
   };
 }

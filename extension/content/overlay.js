@@ -91,6 +91,25 @@
       return widths.get(text);
     }
 
+    // The other elements of a multiple selection: an outline each, made as needed.
+    const othersLayer = node('div', 'yk-layer yk-layer--others');
+    canvas.append(othersLayer);
+    const otherOutlines = [];
+
+    // Alignment guides while the selection is being moved: one per axis.
+    const guideLayer = node('div', 'yk-layer yk-layer--guides');
+    const guides = [node('div', 'yk-measure-line yk-guide'), node('div', 'yk-measure-line yk-guide')];
+    guideLayer.append(...guides);
+    canvas.append(guideLayer);
+
+    function placeLine(line, item) {
+      line.dataset.axis = item.axis;
+      const length = `${Math.max(1, Math.round(item.length))}px`;
+      line.style.width = item.axis === 'x' ? length : '';
+      line.style.height = item.axis === 'y' ? length : '';
+      place(line, item.x, item.y);
+    }
+
     const measureLayer = node('div', 'yk-layer yk-layer--measure');
     measureLayer.hidden = true;
     const lines = [];
@@ -199,6 +218,27 @@
         if (!hover.layer.hidden) settleTags();
       },
 
+      /** rects: the other selected elements, without the primary one. */
+      renderOthers(rects) {
+        while (otherOutlines.length < rects.length) {
+          const outline = node('div', 'yk-outline');
+          otherOutlines.push(outline);
+          othersLayer.append(outline);
+        }
+        otherOutlines.forEach((outline, i) => {
+          const r = rects[i];
+          outline.hidden = !r;
+          if (r) place(outline, r.left, r.top, r.width, r.height);
+        });
+      },
+
+      renderGuides(list) {
+        guides.forEach((line, i) => {
+          line.hidden = !list[i];
+          if (list[i]) placeLine(line, list[i]);
+        });
+      },
+
       /** Highlight the handles and strips being edited. `sides` may be empty. */
       setActive(kind, sides) {
         for (const k of KINDS) {
@@ -217,11 +257,7 @@
           const item = list[i];
           line.hidden = value.hidden = !item;
           if (!item) return;
-          line.dataset.axis = item.axis;
-          const length = `${Math.max(1, Math.round(item.length))}px`;
-          line.style.width = item.axis === 'x' ? length : '';
-          line.style.height = item.axis === 'y' ? length : '';
-          place(line, item.x, item.y);
+          placeLine(line, item);
           setText(value, G.formatPx(Math.round(item.length)));
           const midX = item.axis === 'x' ? item.x + item.length / 2 : item.x;
           const midY = item.axis === 'y' ? item.y + item.length / 2 : item.y;

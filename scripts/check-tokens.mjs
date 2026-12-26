@@ -44,7 +44,8 @@ const GRID = 4;
 // Fluent 2 window classes: small 320, medium 480, large 640, x-large 1024, xx-large 1366, xxx-large 1920.
 const BREAKPOINTS = [320, 479, 480, 639, 640, 1023, 1024, 1365, 1366, 1919, 1920];
 /** Set at runtime by panel.js while the panel is dragged; geometry, not design. */
-const RUNTIME_VARS = ['--yk-panel-x', '--yk-panel-y'];
+/** Set from JS: where the panel was dragged to, and how deep a row sits in the layer tree. */
+const RUNTIME_VARS = ['--yk-panel-x', '--yk-panel-y', '--yk-depth'];
 const GEOMETRY_STYLE = ['transform', 'width', 'height'];
 const STYLE_SET_PROPERTY = [...RUNTIME_VARS, 'transition'];
 

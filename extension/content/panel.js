@@ -118,6 +118,8 @@
     // Header ------------------------------------------------------------
     const pickBtn = iconButton('pick', 'cursor', t('pick'), () => opts.onPick());
     pickBtn.setAttribute('aria-pressed', 'true');
+    const layersBtn = iconButton('layers', 'layers', t('layers'), () => opts.onLayers());
+    layersBtn.setAttribute('aria-pressed', 'true');
     const helpBtn = iconButton('help', 'keyboard', t('shortcuts'), () => toggleHelp());
     helpBtn.setAttribute('aria-expanded', 'false');
     const collapseBtn = iconButton('collapse', 'chevronUp', t('collapse'), () => setCollapsed(!panel.hasAttribute('data-collapsed')));
@@ -129,6 +131,7 @@
       { class: 'yk-panel__header' },
       h('h1', { class: 'yk-panel__title' }, Y.mark(), h('span', { text: 'Yohaku' })),
       pickBtn,
+      layersBtn,
       helpBtn,
       collapseBtn,
       closeBtn,
@@ -225,6 +228,10 @@
       [`${ALT} + ${drag}`, t('helpDragAlt')],
       [`${ALT} + ${SHIFT} + ${drag}`, t('helpDragAll')],
       [`${SHIFT} + ${drag}`, t('helpDragFine')],
+      [t('helpClickWord'), t('helpClick')],
+      [t('helpDoubleWord'), t('helpDouble')],
+      [`${MOD} + ${t('helpClickWord')}`, t('helpDeep')],
+      [`${SHIFT} + ${t('helpClickWord')}`, t('helpAdd')],
       [t('helpMoveKeys'), t('helpMove')],
       [`${ALT} + ${hover}`, t('helpMeasure')],
       ['M / P', t('helpFocus')],
@@ -319,8 +326,9 @@
 
       /** sel: null, or { label, contentSize, hasParent, values: { prop: number }, gapEnabled } */
       setSelection(sel) {
-        name.textContent = sel ? sel.label : t('noSelection');
-        name.title = sel ? sel.label : '';
+        const label = !sel ? t('noSelection') : sel.count > 1 ? t('multiSelected', [String(sel.count)]) : sel.label;
+        name.textContent = label;
+        name.title = sel ? label : '';
         name.toggleAttribute('data-empty', !sel);
         content.textContent = sel ? sel.contentSize : '';
         parentBtn.disabled = !sel || !sel.hasParent;
@@ -373,6 +381,10 @@
           option.setAttribute('aria-checked', String(on));
           option.tabIndex = on ? 0 : -1;
         }
+      },
+
+      setLayers(on) {
+        layersBtn.setAttribute('aria-pressed', String(on));
       },
 
       setPick(on) {

@@ -17,5 +17,5 @@ Webページのマージン・パディング・gapをドラッグで調整す�
 ## コマンド
 
 - `npm test`：lint、単体テスト、実ブラウザでのテスト
-- `npm run screenshots`：13状態を `screenshots/` に出力
+- `npm run screenshots`：15状態を `screenshots/` に出力
 - `npm run package`：`dist/` に配布用zipを作る

@@ -5,7 +5,7 @@
  * Uses activeTab + scripting, so the extension can only touch a page after
  * you invoke it there. Nothing leaves the browser.
  */
-const STYLES = ['ui/tokens.css', 'ui/overlay.css', 'ui/panel.css'];
+const STYLES = ['ui/tokens.css', 'ui/overlay.css', 'ui/panel.css', 'ui/layers.css'];
 const SCRIPTS = [
   'content/geometry.js',
   'content/i18n.js',
@@ -14,6 +14,7 @@ const SCRIPTS = [
   'content/store.js',
   'content/overlay.js',
   'content/panel.js',
+  'content/layers.js',
   'content/main.js',
 ];
 

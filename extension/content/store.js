@@ -147,14 +147,12 @@
       }
     }
 
-    /** Put one property of an element back the way the page had it. Undoable. */
-    function resetProp(el, prop) {
+    /** Inside a gesture, put one property back the way the page had it. */
+    function restore(el, prop) {
       const base = baselines.get(el)?.get(prop);
-      if (!base) return false;
-      begin();
+      if (!base) return;
       touch(el, prop);
       writeInline(el, prop, base.inline);
-      return commit();
     }
 
     const has = (el, prop) => !!baselines.get(el)?.has(prop);
@@ -206,7 +204,7 @@
       commit,
       undo,
       redo,
-      resetProp,
+      restore,
       has,
       resetElement,
       resetAll,

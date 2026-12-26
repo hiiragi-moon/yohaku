@@ -60,6 +60,56 @@
     return { x: start.x + snap(dx / scaleX, step), y: start.y + snap(dy / scaleY, step) };
   }
 
+  /** The smallest rectangle that holds all of `rects`. */
+  function union(rects) {
+    const left = Math.min(...rects.map((r) => r.left));
+    const top = Math.min(...rects.map((r) => r.top));
+    const right = Math.max(...rects.map((r) => r.left + r.width));
+    const bottom = Math.max(...rects.map((r) => r.top + r.height));
+    return { left, top, width: right - left, height: bottom - top };
+  }
+
+  const linesOf = (start, size) => [start, start + size / 2, start + size];
+
+  /** On one axis: the shift that lines `start..start+size` up with the nearest target line, or null. */
+  function nearestLine(start, size, targets, threshold) {
+    let best = null;
+    for (const line of linesOf(start, size)) {
+      for (const t of targets) {
+        for (const target of linesOf(t.start, t.size)) {
+          const shift = target - line;
+          if (Math.abs(shift) <= threshold && (!best || Math.abs(shift) < Math.abs(best.shift))) best = { shift, at: target };
+        }
+      }
+    }
+    return best;
+  }
+
+  /**
+   * A drag of `rect` by (dx, dy) that stops on the edges and centres of
+   * `targets` when it comes within `threshold` of them, and moves in `step`s
+   * otherwise. `guides` are the lines to draw, in the shape `measure` returns:
+   * each runs through everything that is lined up on it.
+   */
+  function snapMove({ rect, dx, dy, targets, threshold, step }) {
+    const out = { dx: snap(dx, step), dy: snap(dy, step), guides: [] };
+    const x = nearestLine(rect.left + dx, rect.width, targets.map((t) => ({ start: t.left, size: t.width })), threshold);
+    const y = nearestLine(rect.top + dy, rect.height, targets.map((t) => ({ start: t.top, size: t.height })), threshold);
+    if (x) out.dx = dx + x.shift;
+    if (y) out.dy = dy + y.shift;
+    const moved = { left: rect.left + out.dx, top: rect.top + out.dy, width: rect.width, height: rect.height };
+    const on = (start, size, at) => linesOf(start, size).some((line) => Math.abs(line - at) < 0.5);
+    if (x) {
+      const all = union([moved, ...targets.filter((t) => on(t.left, t.width, x.at))]);
+      out.guides.push({ axis: 'y', x: x.at, y: all.top, length: all.height });
+    }
+    if (y) {
+      const all = union([moved, ...targets.filter((t) => on(t.top, t.height, y.at))]);
+      out.guides.push({ axis: 'x', x: all.left, y: y.at, length: all.width });
+    }
+    return out;
+  }
+
   const formatTranslate = ({ x, y }) => `${formatPx(x)}px ${formatPx(y)}px`;
 
   /** Next multiple of `step` above (dir > 0) or below (dir < 0) `value`. */
@@ -269,6 +319,8 @@
     dragValue,
     parseTranslate,
     moveValue,
+    union,
+    snapMove,
     formatTranslate,
     affectedSides,
     boxRegions,

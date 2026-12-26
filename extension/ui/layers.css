@@ -1,0 +1,122 @@
+/*
+ * The layers panel. Every value comes from tokens.css.
+ * It sits on the left, opposite the editing panel, and only on windows
+ * wide enough for both (Fluent 2 "large", 640px and up).
+ */
+
+.yk-layers {
+  position: absolute;
+  top: var(--yk-spacing-l);
+  left: var(--yk-spacing-l);
+  z-index: var(--yk-layer-panel);
+  display: flex;
+  flex-direction: column;
+  width: var(--yk-size-layers);
+  max-height: min(var(--yk-size-layers-max), calc(100% - var(--yk-spacing-l) * 2));
+  overflow: hidden;
+  border: var(--yk-stroke-thin) solid var(--yk-color-line);
+  border-radius: var(--yk-radius-xlarge);
+  background: var(--yk-color-surface);
+  box-shadow: var(--yk-shadow-16);
+  pointer-events: auto;
+  user-select: none;
+}
+
+.yk-layers__title {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: var(--yk-size-control-l);
+  margin: 0;
+  padding: 0 var(--yk-spacing-m);
+  font-size: var(--yk-font-size-300);
+  font-weight: var(--yk-font-weight-semibold);
+  line-height: var(--yk-line-height-300);
+}
+
+.yk-layers__list {
+  padding: var(--yk-spacing-xs);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-top: var(--yk-stroke-thin) solid var(--yk-color-line);
+  scrollbar-color: var(--yk-color-line) transparent;
+  scrollbar-width: thin;
+}
+
+/* The whole row selects its layer: the button's hit area is stretched over the row. */
+.yk-layer-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  min-width: 100%;
+  height: var(--yk-size-control-s);
+  padding: 0 var(--yk-spacing-s) 0 calc(var(--yk-spacing-m) * var(--yk-depth));
+  border-radius: var(--yk-radius-medium);
+  color: var(--yk-color-text-muted);
+}
+
+.yk-layer-row:hover {
+  background: var(--yk-color-surface-raised);
+  color: var(--yk-color-text);
+}
+
+.yk-layer-row[aria-selected='true'] {
+  background: var(--yk-color-select);
+  color: var(--yk-color-on-strong);
+}
+
+.yk-layer-row__toggle,
+.yk-layer-row__select {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.yk-layer-row__toggle {
+  position: relative;
+  z-index: var(--yk-layer-canvas);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--yk-size-control-xs);
+  height: var(--yk-size-control-xs);
+}
+
+.yk-layer-row__toggle:disabled {
+  cursor: default;
+}
+
+.yk-layer-row[aria-expanded='true'] .yk-layer-row__toggle .yk-icon {
+  rotate: 90deg;
+}
+
+.yk-layer-row__select {
+  white-space: nowrap;
+  text-align: left;
+}
+
+.yk-layer-row__select::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.yk-layer-row:has(.yk-layer-row__select:focus-visible) {
+  outline: var(--yk-stroke-thick) solid var(--yk-color-text);
+  outline-offset: calc(var(--yk-stroke-thick) * -1);
+}
+
+.yk-layer-row__select:focus-visible {
+  outline: none;
+}
+
+@media (max-width: 639px) {
+  .yk-layers {
+    display: none;
+  }
+}
