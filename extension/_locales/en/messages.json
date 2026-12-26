@@ -15,6 +15,12 @@
   "gapRow": { "message": "row" },
   "gapColumn": { "message": "col" },
   "gapHint": { "message": "gap applies to flex and grid elements only" },
+  "position": { "message": "Position" },
+  "move_left": { "message": "Move left" },
+  "move_up": { "message": "Move up" },
+  "move_down": { "message": "Move down" },
+  "move_right": { "message": "Move right" },
+  "moveReset": { "message": "Back to its original position" },
   "step": { "message": "Step" },
 
   "changes": { "message": "Changes" },

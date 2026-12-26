@@ -162,6 +162,23 @@
       h('label', { class: 'yk-inline-field' }, h('span', { text: t('gapColumn') }), field('column-gap')),
     );
 
+    // One arrow icon, turned by CSS. Shift moves by the fine step, as it does on the keyboard.
+    const moveButton = (name, dx, dy) => {
+      const button = iconButton(`move-${name}`, 'arrowUp', t(`move_${name}`), (e) => opts.onMove(dx, dy, e.shiftKey));
+      button.disabled = true;
+      return button;
+    };
+    const moveButtons = [moveButton('left', -1, 0), moveButton('up', 0, -1), moveButton('down', 0, 1), moveButton('right', 1, 0)];
+    const moveResetBtn = iconButton('move-reset', 'reset', t('moveReset'), () => opts.onMoveReset());
+    moveResetBtn.disabled = true;
+    const moveRow = h(
+      'div',
+      { class: 'yk-row', role: 'group', 'aria-label': t('position') },
+      h('span', { class: 'yk-row__label', text: t('position') }),
+      moveButtons,
+      moveResetBtn,
+    );
+
     const stepOptions = STEPS.map((step) =>
       h('button', {
         type: 'button',
@@ -192,6 +209,7 @@
       h('div', { class: 'yk-selection' }, name, parentBtn),
       box,
       gapRow,
+      moveRow,
       stepRow,
     );
 
@@ -307,6 +325,8 @@
         content.textContent = sel ? sel.contentSize : '';
         parentBtn.disabled = !sel || !sel.hasParent;
         gapRow.title = sel && !sel.gapEnabled ? t('gapHint') : '';
+        for (const button of moveButtons) button.disabled = !sel;
+        moveResetBtn.disabled = !sel || !sel.moved;
         for (const [prop, f] of fields) {
           const enabled = !!sel && (kindOfProp(prop) !== 'gap' || sel.gapEnabled);
           f.set(sel ? G.formatPx(sel.values[prop]) : '', enabled);

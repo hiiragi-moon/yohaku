@@ -115,6 +115,18 @@
   transition: background-color var(--yk-duration-faster) var(--yk-curve-easy-ease);
 }
 
+.yk-icon-btn[data-action='move-left'] .yk-icon {
+  rotate: -90deg;
+}
+
+.yk-icon-btn[data-action='move-right'] .yk-icon {
+  rotate: 90deg;
+}
+
+.yk-icon-btn[data-action='move-down'] .yk-icon {
+  rotate: 180deg;
+}
+
 .yk-icon-btn:hover,
 .yk-icon-btn[aria-pressed='true'],
 .yk-icon-btn[aria-expanded='true'][data-action='help'] {

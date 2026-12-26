@@ -91,6 +91,8 @@
       onCommit: (prop, value, mods) => applyField(prop, value, mods, null),
       onNudge: nudgeField,
       onStep: setStep,
+      onMove: (dx, dy, shift) => state.selected && nudgeMove(dx, dy, shift),
+      onMoveReset: () => state.selected && store.resetProp(state.selected, 'translate'),
       onUndo: () => store.undo(),
       onRedo: () => store.redo(),
       onResetAll: () => store.resetAll(),
@@ -603,7 +605,8 @@
     const selected = state.selected;
     const selBox = selected ? readBox(selected) : null;
     const selInfo = selBox ? describeBox(selected, selBox) : null;
-    const selKey = JSON.stringify([selBox, selInfo, viewport]);
+    const moved = !!selected && store.has(selected, 'translate');
+    const selKey = JSON.stringify([selBox, selInfo, viewport, moved]);
     if (selKey !== state.keys.selection) {
       state.keys.selection = selKey;
       overlay.renderSelection(selBox && { box: selBox, ...selInfo }, viewport);
@@ -612,6 +615,7 @@
           ...selInfo,
           hasParent: !!selected.parentElement && selected.parentElement !== document.documentElement,
           gapEnabled: selBox.gapEnabled,
+          moved,
           values: {
             ...Object.fromEntries(['margin', 'padding'].flatMap((kind) => G.SIDES.map((side) => [propOf(kind, side), selBox[kind][side]]))),
             ...selBox.gap,

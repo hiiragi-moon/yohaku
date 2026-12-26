@@ -526,7 +526,7 @@ describe('Yohaku', () => {
     // Everything the panel says before anything is selected.
     assert.deepEqual(
       (await u.panel.innerText()).split('\n').map((line) => line.trim()).filter(Boolean),
-      ['Yohaku', 'Click an element to select it', 'margin', 'padding', 'gap', 'row', 'col', 'Step', '1', '4', '8', 'Copy CSS'],
+      ['Yohaku', 'Click an element to select it', 'margin', 'padding', 'gap', 'row', 'col', 'Position', 'Step', '1', '4', '8', 'Copy CSS'],
     );
   });
 
@@ -637,6 +637,31 @@ describe('Yohaku', () => {
 
     await page.locator('.card h2').first().click();
     await eventually(() => u.name.textContent(), 'h2');
+  });
+
+  test('the position buttons move the selection by the step, and the reset puts it back', async () => {
+    for (const name of ['left', 'up', 'down', 'right', 'reset']) assert.equal(await u.action(`move-${name}`).isDisabled(), true);
+    await selectCard();
+    assert.equal(await u.action('move-reset').isDisabled(), true);
+    await u.action('move-right').click();
+    await u.action('move-right').click();
+    await u.action('move-down').click();
+    await eventually(() => computed(page, CARD, 'translate'), '8px 4px');
+    await u.action('move-up').click({ modifiers: ['Shift'] });
+    await u.action('move-left').click();
+    await eventually(() => computed(page, CARD, 'translate'), '4px 3px');
+    await eventually(() => u.action('move-reset').isDisabled(), false);
+
+    // Reset touches the position only.
+    await u.field('padding-top').fill('24');
+    await u.field('padding-top').press('Enter');
+    await u.action('move-reset').click();
+    await eventually(() => computed(page, CARD, 'translate'), 'none');
+    assert.equal(await computed(page, CARD, 'padding-top'), '24px');
+    await eventually(() => u.action('move-reset').isDisabled(), true);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+z');
+    await eventually(() => computed(page, CARD, 'translate'), '4px 3px');
   });
 
   test('the editor never opens a dialog', async () => {

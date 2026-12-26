@@ -15,6 +15,12 @@
   "gapRow": { "message": "行" },
   "gapColumn": { "message": "列" },
   "gapHint": { "message": "gapはflexとgridの要素だけで使えます" },
+  "position": { "message": "位置" },
+  "move_left": { "message": "左へ" },
+  "move_up": { "message": "上へ" },
+  "move_down": { "message": "下へ" },
+  "move_right": { "message": "右へ" },
+  "moveReset": { "message": "元の位置に戻す" },
   "step": { "message": "ステップ" },
 
   "changes": { "message": "変更" },

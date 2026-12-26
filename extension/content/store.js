@@ -147,6 +147,18 @@
       }
     }
 
+    /** Put one property of an element back the way the page had it. Undoable. */
+    function resetProp(el, prop) {
+      const base = baselines.get(el)?.get(prop);
+      if (!base) return false;
+      begin();
+      touch(el, prop);
+      writeInline(el, prop, base.inline);
+      return commit();
+    }
+
+    const has = (el, prop) => !!baselines.get(el)?.has(prop);
+
     /** Put one element back the way the page had it. Undoable. */
     function resetElement(el) {
       begin();
@@ -194,6 +206,8 @@
       commit,
       undo,
       redo,
+      resetProp,
+      has,
       resetElement,
       resetAll,
       list,
