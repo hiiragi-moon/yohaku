@@ -36,8 +36,19 @@ async function open(path = '/demo.html') {
   await u.panel.waitFor();
 }
 
+/** Drop the selection, so that the next click on the page selects. */
+async function clear() {
+  // The first Escape may only leave a field in the panel.
+  for (let i = 0; i < 2; i += 1) {
+    if ((await u.root.locator('.yk-selection__name[data-empty]').count()) > 0) return;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(50);
+  }
+}
+
 /** Click the card's own padding area (its top-left corner), not its text. */
 async function selectCard(index = 0) {
+  await clear();
   const box = await page.locator('.card').nth(index).boundingBox();
   await page.mouse.click(box.x + 6, box.y + 6);
   await eventually(() => u.name.textContent(), 'article.card');
@@ -202,6 +213,7 @@ describe('Yohaku', () => {
 
   test('a page transition does not slow a drag, and comes back afterwards', async () => {
     const box = await page.locator('.cta').boundingBox();
+    await clear();
     await page.mouse.click(box.x + 3, box.y + box.height / 2);
     await eventually(() => u.name.textContent(), 'button.cta');
     await dragHandle(page, u.handle('padding', 'left'), 14, 0, { release: false });
@@ -213,6 +225,7 @@ describe('Yohaku', () => {
 
   test('a drag on a scaled element follows the pointer', async () => {
     const box = await page.locator('.scaled').boundingBox();
+    await clear();
     await page.mouse.click(box.x + 4, box.y + 4);
     await eventually(() => u.name.textContent(), 'div.scaled');
     // scale(1.5): 30 screen px is 20 CSS px. 16 + 20 = 36.
@@ -279,6 +292,7 @@ describe('Yohaku', () => {
     await u.field('padding-top').fill('24');
     await u.field('padding-top').press('Enter');
     const hero = await page.locator('#hero').boundingBox();
+    await clear();
     await page.mouse.click(hero.x + 4, hero.y + 4);
     await eventually(() => u.name.textContent(), 'section#hero');
     await u.field('margin-bottom').fill('16');
@@ -299,6 +313,7 @@ describe('Yohaku', () => {
     await selectCard();
     assert.equal(await u.field('row-gap').isDisabled(), true);
     const cards = await page.locator('.cards').boundingBox();
+    await clear();
     await page.mouse.click(cards.x + 5, cards.y + 5);
     await eventually(() => u.name.textContent(), 'section#beans.cards');
     assert.equal(await u.field('column-gap').isDisabled(), false);
@@ -407,7 +422,7 @@ describe('Yohaku', () => {
   test('the panel can be collapsed, shows shortcuts, and can be dragged by its header', async () => {
     await u.action('help').click();
     assert.equal(await u.root.locator('.yk-keys').isVisible(), true);
-    assert.equal(await u.root.locator('.yk-keys dt').count(), 10);
+    assert.equal(await u.root.locator('.yk-keys dt').count(), 11);
     assert.equal(await u.root.locator('.yk-keys dd').first().textContent(), 'Change a value');
     assert.doesNotMatch(await u.panel.textContent(), /\[object/);
     await u.action('collapse').click();
@@ -490,6 +505,7 @@ describe('Yohaku', () => {
       await u.field(prop).fill(value);
       await u.field(prop).press('Enter');
     }
+    await clear();
     await page.locator('#hero').click({ position: { x: 4, y: 4 } });
     await eventually(() => u.name.textContent(), 'section#hero');
     await u.field('padding-top').fill('48');
@@ -518,6 +534,7 @@ describe('Yohaku', () => {
     await selectCard();
     await u.field('padding-top').fill('24');
     await u.field('padding-top').press('Enter');
+    await clear();
     await page.locator('#hero').click({ position: { x: 4, y: 4 } });
     await eventually(() => u.name.textContent(), 'section#hero');
 
@@ -527,6 +544,7 @@ describe('Yohaku', () => {
     await page.mouse.click(row.x + row.width - 3, row.y + row.height - 3);
     await eventually(() => u.name.textContent(), 'article.card');
     // Its left edge, in the row's own padding.
+    await clear();
     await page.locator('#hero').click({ position: { x: 4, y: 4 } });
     await eventually(() => u.name.textContent(), 'section#hero');
     await page.mouse.click(row.x + 2, row.y + 2);
@@ -543,6 +561,7 @@ describe('Yohaku', () => {
     await selectCard();
     assert.equal(await u.field('row-gap').isDisabled(), true);
     assert.equal(await u.root.locator('.yk-row[aria-label="gap"]').getAttribute('title'), 'gap applies to flex and grid elements only');
+    await clear();
     await page.locator('.cards').click({ position: { x: 5, y: 5 } });
     await eventually(() => u.field('column-gap').isDisabled(), false);
     assert.equal(await u.root.locator('.yk-row[aria-label="gap"]').getAttribute('title'), '');
@@ -567,6 +586,59 @@ describe('Yohaku', () => {
     await eventually(() => u.hoverTag.isVisible(), true);
   });
 
+  test('a click away from the selection clears everything; the next click selects', async () => {
+    await selectCard();
+    const second = await page.locator('.card').nth(1).boundingBox();
+    await page.mouse.click(second.x + 6, second.y + 6);
+    await eventually(() => u.name.getAttribute('data-empty'), '');
+    await eventually(() => u.root.locator('.yk-layer:not([hidden])').count(), 0);
+    // A tremble of the pointer does not bring the hover outline back; moving on does.
+    await page.mouse.move(second.x + 7, second.y + 7);
+    await page.waitForTimeout(100);
+    assert.equal(await u.root.locator('.yk-layer:not([hidden])').count(), 0);
+    await page.mouse.move(second.x + 30, second.y + 6);
+    await eventually(() => u.hoverTag.isVisible(), true);
+    await page.mouse.click(second.x + 6, second.y + 6);
+    await eventually(() => u.selectionTag.isVisible(), true);
+    assert.equal(await u.changes.count(), 0);
+  });
+
+  test('dragging the selected element moves it with translate, in steps, as one undo step', async () => {
+    await selectCard();
+    const before = await page.locator('.card').first().boundingBox();
+    await page.mouse.move(before.x + 6, before.y + 6);
+    await page.mouse.down();
+    await page.mouse.move(before.x + 6 + 21, before.y + 6 + 9, { steps: 5 });
+    await eventually(() => computed(page, CARD, 'translate'), '20px 8px');
+    await page.mouse.up();
+    const after = await page.locator('.card').first().boundingBox();
+    assert.deepEqual([after.x - before.x, after.y - before.y], [20, 8]);
+    // The neighbour did not move: translate leaves the layout alone.
+    assert.equal((await page.locator('.card').nth(1).boundingBox()).x > after.x, true);
+    await eventually(() => u.name.textContent(), 'article.card');
+    await eventually(async () => (await u.changes.first().innerText()).replace(/\s+/g, ' '), 'article.card translate none → 20px 8px');
+    await u.action('copy').click();
+    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /translate: 20px 8px; \/\* none \*\//);
+    await page.keyboard.press('Control+z');
+    await eventually(() => computed(page, CARD, 'translate'), 'none');
+    await eventually(() => u.changes.count(), 0);
+  });
+
+  test('arrow keys move the selection by the step; a click inside it selects the inner element', async () => {
+    await selectCard();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowDown');
+    await eventually(() => computed(page, CARD, 'translate'), '8px 4px');
+    await page.keyboard.press('Shift+ArrowLeft');
+    await eventually(() => computed(page, CARD, 'translate'), '7px 4px');
+    await page.keyboard.press('Control+z');
+    await eventually(() => computed(page, CARD, 'translate'), 'none');
+
+    await page.locator('.card h2').first().click();
+    await eventually(() => u.name.textContent(), 'h2');
+  });
+
   test('the editor never opens a dialog', async () => {
     let dialogs = 0;
     page.on('dialog', (dialog) => {
@@ -587,6 +659,7 @@ describe('Yohaku', () => {
 
   test('handles of a full-width element stay inside the viewport', async () => {
     const header = await page.locator('.site-header').boundingBox();
+    await clear();
     await page.mouse.click(header.x + 400, header.y + 6);
     await eventually(() => u.name.textContent(), 'header.site-header');
     for (const side of ['left', 'right', 'top']) {

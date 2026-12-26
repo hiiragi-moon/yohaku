@@ -33,6 +33,13 @@ async function open() {
 }
 
 async function clickCorner(selector, index = 0, dx = 6, dy = 6) {
+  // A click away from the selection only clears it, so clear first.
+  // The first Escape may only leave a field in the panel.
+  for (let i = 0; i < 2; i += 1) {
+    if ((await u.root.locator('.yk-selection__name[data-empty]').count()) > 0) break;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(50);
+  }
   const box = await page.locator(selector).nth(index).boundingBox();
   await page.mouse.click(box.x + dx, box.y + dy);
   await page.waitForTimeout(80);

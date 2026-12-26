@@ -33,6 +33,8 @@
   "helpDragAlt": { "message": "Match the opposite side" },
   "helpDragAll": { "message": "Match all four sides" },
   "helpDragFine": { "message": "1px steps (10px when the step is 1)" },
+  "helpMoveKeys": { "message": "Drag element / arrows" },
+  "helpMove": { "message": "Move it" },
   "helpMeasure": { "message": "Measure the distance from the selection" },
   "helpFocus": { "message": "Jump to the margin or padding fields" },
   "helpTree": { "message": "Select child or parent" },

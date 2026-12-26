@@ -33,6 +33,8 @@
   "helpDragAlt": { "message": "反対側も同じ値に" },
   "helpDragAll": { "message": "4辺すべて同じ値に" },
   "helpDragFine": { "message": "1px刻み（ステップが1のときは10px）" },
+  "helpMoveKeys": { "message": "要素をドラッグ / 矢印キー" },
+  "helpMove": { "message": "位置をずらす" },
   "helpMeasure": { "message": "選択中の要素からの距離を測る" },
   "helpFocus": { "message": "margin / padding の入力欄へ移動" },
   "helpTree": { "message": "子 / 親を選択" },

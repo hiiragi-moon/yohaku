@@ -213,3 +213,13 @@ test('measure returns the four insets when one element contains the other', () =
     [['x', 30], ['x', 70], ['y', 20], ['y', 30]],
   );
 });
+
+test('translate values are read, moved in steps and written back', () => {
+  assert.deepEqual(G.parseTranslate('none'), { x: 0, y: 0 });
+  assert.deepEqual(G.parseTranslate('8px'), { x: 8, y: 0 });
+  assert.deepEqual(G.parseTranslate('-4.5px 12px'), { x: -4.5, y: 12 });
+  assert.deepEqual(G.parseTranslate('10% 2em'), { x: 0, y: 0 });
+  assert.deepEqual(G.moveValue({ start: { x: 8, y: 0 }, dx: 21, dy: -9, step: 4 }), { x: 28, y: -8 });
+  assert.deepEqual(G.moveValue({ start: { x: 0, y: 0 }, dx: 21, dy: 9, scaleX: 2, scaleY: 2, step: 1 }), { x: 11, y: 5 });
+  assert.equal(G.formatTranslate({ x: 20, y: -8 }), '20px -8px');
+});

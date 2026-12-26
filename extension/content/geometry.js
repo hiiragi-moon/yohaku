@@ -47,6 +47,21 @@
     return Math.round(value / step) * step;
   }
 
+  /** The x and y of a computed `translate` value ("none", "8px", "8px 16px"). Other units read as 0. */
+  function parseTranslate(text) {
+    const [x = 0, y = 0] = String(text ?? '')
+      .split(/\s+/)
+      .map((part) => (/^-?[\d.]+px$/.test(part) ? parseFloat(part) : 0));
+    return { x, y };
+  }
+
+  /** Where a dragged element lands: the pointer's travel, snapped to the step, added to where it was. */
+  function moveValue({ start, dx, dy, scaleX = 1, scaleY = 1, step }) {
+    return { x: start.x + snap(dx / scaleX, step), y: start.y + snap(dy / scaleY, step) };
+  }
+
+  const formatTranslate = ({ x, y }) => `${formatPx(x)}px ${formatPx(y)}px`;
+
   /** Next multiple of `step` above (dir > 0) or below (dir < 0) `value`. */
   function nudge(value, dir, step) {
     const eps = 1e-6;
@@ -252,6 +267,9 @@
     minOf,
     dragSign,
     dragValue,
+    parseTranslate,
+    moveValue,
+    formatTranslate,
     affectedSides,
     boxRegions,
     handleLayout,

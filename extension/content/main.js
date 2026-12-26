@@ -42,6 +42,8 @@
     hovered: null,
     alt: false,
     drag: null,
+    move: null,
+    quiet: null,
     frame: 0,
     changesDirty: true,
     keys: { selection: null, hover: null, measure: null },
@@ -113,6 +115,7 @@
     ...BLOCKED.map((type) => [window, type, onBlocked, { capture: true }]),
     [window, 'keydown', onKeyDown, { capture: true }],
     [window, 'keyup', onKeyUp, { capture: true }],
+    [window, 'pointercancel', () => endMove(true), { capture: true }],
     [window, 'blur', onWindowBlur, {}],
     [document, 'pointerleave', onPointerLeave, {}],
   ];
@@ -136,6 +139,7 @@
     if (!state.active) return;
     state.active = false;
     endDrag(true);
+    endMove(true);
     cancelAnimationFrame(state.frame);
     for (const [target, type, fn, options] of listeners) target.removeEventListener(type, fn, options);
     state.hovered = null;
@@ -405,6 +409,79 @@
     }
   }
 
+  // Moving the selected element --------------------------------------------
+  // Pressing on the selection and dragging shifts it with `translate`, which
+  // leaves the layout around it alone.
+
+  /** True when `el` is `ancestor` or sits inside it, shadow trees included. */
+  function within(el, ancestor) {
+    for (let n = el; n; n = n.parentNode ?? n.host) {
+      if (n === ancestor) return true;
+    }
+    return false;
+  }
+
+  const readTranslate = (el) => G.parseTranslate(getComputedStyle(el).translate);
+
+  function writeTranslate(el, start, next) {
+    if (next.x === start.x && next.y === start.y) store.rollback(el, 'translate');
+    else store.set(el, 'translate', G.formatTranslate(next));
+  }
+
+  function beginMove(e, target) {
+    const el = state.selected;
+    const box = readBox(el);
+    state.move = {
+      el,
+      target,
+      startX: e.clientX,
+      startY: e.clientY,
+      start: readTranslate(el),
+      scaleX: box.scaleX,
+      scaleY: box.scaleY,
+      moved: false,
+      transition: null,
+    };
+  }
+
+  function onMove(e) {
+    const m = state.move;
+    const dx = e.clientX - m.startX;
+    const dy = e.clientY - m.startY;
+    if (!m.moved) {
+      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+      m.moved = true;
+      store.begin();
+      m.transition = { value: m.el.style.getPropertyValue('transition'), priority: m.el.style.getPropertyPriority('transition') };
+      m.el.style.setProperty('transition', 'none', 'important');
+    }
+    const step = G.effectiveStep(state.step, e.shiftKey);
+    writeTranslate(m.el, m.start, G.moveValue({ start: m.start, dx, dy, scaleX: m.scaleX, scaleY: m.scaleY, step }));
+  }
+
+  function endMove(cancelled) {
+    const m = state.move;
+    if (!m) return;
+    state.move = null;
+    if (m.moved) {
+      if (m.transition.value) m.el.style.setProperty('transition', m.transition.value, m.transition.priority);
+      else m.el.style.removeProperty('transition');
+      store.commit();
+    } else if (!cancelled && m.target !== m.el) {
+      // A click without a drag on something inside the selection: select that.
+      select(m.target);
+    }
+  }
+
+  function nudgeMove(dx, dy, shift) {
+    const el = state.selected;
+    const step = G.effectiveStep(state.step, shift);
+    const start = readTranslate(el);
+    store.begin(`move:${uid(el)}`);
+    writeTranslate(el, { x: NaN, y: NaN }, { x: start.x + dx * step, y: start.y + dy * step });
+    store.commit();
+  }
+
   // Page events ------------------------------------------------------------
 
   const isOurs = (e) => e.composedPath().includes(host);
@@ -415,7 +492,16 @@
 
   function onPointerMove(e) {
     state.alt = e.altKey;
+    if (state.move) {
+      onMove(e);
+      return;
+    }
     if (state.drag || !state.pick) return;
+    if (state.quiet) {
+      // After a click that cleared the selection, nothing shows until the pointer moves on.
+      if (Math.hypot(e.clientX - state.quiet.x, e.clientY - state.quiet.y) < DRAG_THRESHOLD) return;
+      state.quiet = null;
+    }
     state.hovered = isOurs(e) ? null : elementAt(e.clientX, e.clientY);
   }
 
@@ -427,11 +513,21 @@
     if (!state.pick || isOurs(e) || e.button !== 0) return;
     e.preventDefault();
     e.stopImmediatePropagation();
+    if (e.type === 'pointerup') endMove(false);
     if (e.type !== 'pointerdown') return;
     // preventDefault keeps focus where it was, so commit a half-typed field first.
     panel.blur();
     const el = elementAt(e.clientX, e.clientY);
-    if (el) select(el);
+    if (!state.selected) {
+      if (el) select(el);
+    } else if (el && within(el, state.selected)) {
+      beginMove(e, el);
+    } else {
+      // A click away from the selection clears it first; the next click selects.
+      select(null);
+      state.hovered = null;
+      state.quiet = { x: e.clientX, y: e.clientY };
+    }
   }
 
   function handled(e) {
@@ -474,6 +570,10 @@
     else if (e.key === 'Tab') move(e.shiftKey ? 'previous' : 'next');
     else if (key === 'm') panel.focusField('margin-top');
     else if (key === 'p') panel.focusField('padding-top');
+    else if (e.key === 'ArrowLeft') nudgeMove(-1, 0, e.shiftKey);
+    else if (e.key === 'ArrowRight') nudgeMove(1, 0, e.shiftKey);
+    else if (e.key === 'ArrowUp') nudgeMove(0, -1, e.shiftKey);
+    else if (e.key === 'ArrowDown') nudgeMove(0, 1, e.shiftKey);
     else return;
     handled(e);
   }
@@ -487,6 +587,7 @@
 
   function onWindowBlur() {
     state.alt = false;
+    endMove(true);
   }
 
   // Frame loop -------------------------------------------------------------
@@ -519,7 +620,7 @@
       );
     }
 
-    const hovered = !state.drag && state.hovered !== selected ? state.hovered : null;
+    const hovered = !state.drag && !state.move && state.hovered !== selected ? state.hovered : null;
     const hoverBox = hovered ? readBox(hovered) : null;
     const hoverInfo = hoverBox ? describeBox(hovered, hoverBox) : null;
     const hoverKey = JSON.stringify([hoverBox, hoverInfo, viewport]);

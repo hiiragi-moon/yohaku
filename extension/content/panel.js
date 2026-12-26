@@ -207,6 +207,7 @@
       [`${ALT} + ${drag}`, t('helpDragAlt')],
       [`${ALT} + ${SHIFT} + ${drag}`, t('helpDragAll')],
       [`${SHIFT} + ${drag}`, t('helpDragFine')],
+      [t('helpMoveKeys'), t('helpMove')],
       [`${ALT} + ${hover}`, t('helpMeasure')],
       ['M / P', t('helpFocus')],
       [`Enter / ${SHIFT} + Enter`, t('helpTree')],

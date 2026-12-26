@@ -59,13 +59,13 @@
       if (!gesture) gesture = { key, before: new Map() };
     }
 
-    /** Set one property to a px value. Outside a gesture this is its own undo step. */
+    /** Set one property to a px value, or to CSS text. Outside a gesture this is its own undo step. */
     function set(el, prop, value, { key = null } = {}) {
       const single = !gesture;
       if (single) begin(key);
       touch(el, prop);
       ensureBaseline(el, prop);
-      el.style.setProperty(prop, `${formatPx(value)}px`, 'important');
+      el.style.setProperty(prop, typeof value === 'number' ? `${formatPx(value)}px` : value, 'important');
       if (single) commit();
       else emit();
     }

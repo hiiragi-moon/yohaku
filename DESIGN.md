@@ -153,7 +153,7 @@ Fluent 2 のサイズクラス：small 320–479 / medium 480–639 / large 640�
 | アプリ | 取り入れたこと |
 | --- | --- |
 | Chrome DevTools | 入れ子のボックス図、中央に内容の大きさ、margin=橙・padding=緑 |
-| Figma | 数値をドラッグして変える、Altで反対側、Alt+ホバーで距離、Enter / Shift+Enterで子と親、Shiftで刻みを変える |
+| Figma | 選択したものをドラッグと矢印キーで動かす、何もないところのクリックで選択を外す、数値をドラッグして変える、Altで反対側、Alt+ホバーで距離、Enter / Shift+Enterで子と親、Shiftで刻みを変える |
 | VS Code ソース管理 | 操作を一覧の上に置く、行ごとの取り消しを右端に置く、行全体で選ぶ |
 
 ## 7. 確認手順
