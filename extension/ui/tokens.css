@@ -1,0 +1,109 @@
+/*
+ * Yohaku design tokens: the single source of truth for every design value.
+ *
+ * Global tokens mirror Microsoft Fluent 2 (@fluentui/tokens 1.0.0-alpha.25).
+ * Raw px, colour, duration and shadow values are allowed in this file only;
+ * `npm run lint:tokens` rejects them everywhere else. See DESIGN.md.
+ *
+ * Tokens live on .yk-root (inside the shadow root), not on :host, so that
+ * page rules such as `* { --x: … }` cannot override them.
+ */
+.yk-root {
+  /* Spacing: Fluent 2 ramp, 4px base with 2px nudges */
+  --yk-spacing-none: 0px;
+  --yk-spacing-xxs: 2px;
+  --yk-spacing-xs: 4px;
+  --yk-spacing-s-nudge: 6px;
+  --yk-spacing-s: 8px;
+  --yk-spacing-m-nudge: 10px;
+  --yk-spacing-m: 12px;
+  --yk-spacing-l: 16px;
+  --yk-spacing-xl: 20px;
+  --yk-spacing-xxl: 24px;
+  --yk-spacing-xxxl: 32px;
+
+  /* Corner radius: Fluent 2 */
+  --yk-radius-none: 0px;
+  --yk-radius-small: 2px;
+  --yk-radius-medium: 4px;
+  --yk-radius-large: 6px;
+  --yk-radius-xlarge: 8px;
+  --yk-radius-circular: 10000px;
+
+  /* Stroke width: Fluent 2 */
+  --yk-stroke-thin: 1px;
+  --yk-stroke-thick: 2px;
+
+  /* Type: Fluent 2 ramp (caption2 / caption1 / body1) */
+  --yk-font-family-base: 'Segoe UI', 'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', 'Hiragino Sans', 'Yu Gothic UI', Meiryo, 'Noto Sans JP', sans-serif;
+  --yk-font-family-numeric: Bahnschrift, 'Segoe UI', 'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif;
+  --yk-font-size-100: 10px;
+  --yk-font-size-200: 12px;
+  --yk-font-size-300: 14px;
+  --yk-line-height-100: 14px;
+  --yk-line-height-200: 16px;
+  --yk-line-height-300: 20px;
+  --yk-font-weight-regular: 400;
+  --yk-font-weight-semibold: 600;
+
+  /* Component sizes: Fluent 2 control heights, everything else on the 4px grid */
+  --yk-size-control-xs: 20px;
+  --yk-size-control-s: 24px;
+  --yk-size-control-m: 32px;
+  --yk-size-control-l: 40px;
+  --yk-size-icon: 16px;
+  --yk-size-panel: 320px;
+  --yk-size-field: 40px;
+  --yk-size-label: 56px;
+  --yk-size-ring-x: 48px;
+  --yk-size-ring-y: 32px;
+  --yk-size-list-max: 160px;
+  --yk-size-handle-long: 16px;
+  --yk-size-handle-short: 6px;
+  --yk-size-hit-long: 24px;
+  --yk-size-hit-short: 12px;
+  --yk-size-hatch: 6px;
+
+  /* Motion: Fluent 2 */
+  --yk-duration-faster: 100ms;
+  --yk-curve-easy-ease: cubic-bezier(0.33, 0, 0.67, 1);
+
+  /* Elevation: Fluent 2 shadow16 with the dark-theme ambient and key colours */
+  --yk-shadow-16: 0 0 2px rgb(0 0 0 / 0.24), 0 8px 16px rgb(0 0 0 / 0.28);
+
+  /* Stacking inside the shadow root */
+  --yk-layer-canvas: 1;
+  --yk-layer-panel: 2;
+
+  /* Opacity: text and controls */
+  --yk-opacity-subtle: 0.55;
+  --yk-opacity-disabled: 0.4;
+
+  /* Colour: the brand ramp (cyanotype blueprint) */
+  --yk-color-surface: #0f2d5c;
+  --yk-color-surface-sunken: #0a2145;
+  --yk-color-surface-raised: #17407f;
+  --yk-color-surface-pressed: #1d4e99;
+  --yk-color-line: #2e5fae;
+  --yk-color-line-strong: #6e96dc;
+  --yk-color-text: #f4f8ff;
+  --yk-color-text-muted: #a9c2ee;
+
+  /* Colour: what each hue means. Warm = margin, cool = padding. */
+  --yk-color-margin: #ffb04a;
+  --yk-color-margin-ink: #e07b00;
+  --yk-color-margin-fill: rgb(240 138 0 / 0.18);
+  --yk-color-margin-fill-active: rgb(240 138 0 / 0.36);
+  --yk-color-margin-hatch: rgb(255 176 74 / 0.28);
+  --yk-color-padding: #37d9ae;
+  --yk-color-padding-ink: #009e7a;
+  --yk-color-padding-fill: rgb(0 168 132 / 0.18);
+  --yk-color-padding-fill-active: rgb(0 168 132 / 0.36);
+  --yk-color-padding-hatch: rgb(55 217 174 / 0.28);
+  --yk-color-gap: #c4a5ff;
+  --yk-color-select: #1463f3;
+  --yk-color-measure: #e8194f;
+  --yk-color-on-accent: #0a2145;
+  --yk-color-on-strong: #ffffff;
+  --yk-color-halo: rgb(255 255 255 / 0.85);
+}

@@ -1,0 +1,277 @@
+/*
+ * On-page overlays: box-model regions, drag handles, measurement lines.
+ * Every value comes from tokens.css. Positions and sizes are set by overlay.js.
+ */
+
+:host {
+  all: initial;
+  position: fixed;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.yk-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  font-family: var(--yk-font-family-base);
+  font-size: var(--yk-font-size-200);
+  font-weight: var(--yk-font-weight-regular);
+  line-height: var(--yk-line-height-200);
+  color: var(--yk-color-text);
+  text-align: left;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+}
+
+.yk-root *,
+.yk-root *::before,
+.yk-root *::after {
+  box-sizing: border-box;
+}
+
+.yk-root [hidden] {
+  display: none;
+}
+
+.yk-root[data-dragging='x'],
+.yk-root[data-dragging='x'] * {
+  cursor: ew-resize;
+}
+
+.yk-root[data-dragging='y'],
+.yk-root[data-dragging='y'] * {
+  cursor: ns-resize;
+}
+
+.yk-canvas,
+.yk-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.yk-canvas {
+  z-index: var(--yk-layer-canvas);
+}
+
+/* Regions ------------------------------------------------------------- */
+
+.yk-region,
+.yk-outline,
+.yk-tag,
+.yk-handle,
+.yk-measure-line,
+.yk-measure-value {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.yk-region--margin {
+  background:
+    repeating-linear-gradient(
+      45deg,
+      var(--yk-color-margin-ink) 0 var(--yk-stroke-thin),
+      transparent var(--yk-stroke-thin) var(--yk-size-hatch)
+    ),
+    var(--yk-color-margin-fill);
+}
+
+.yk-region--margin[data-active] {
+  background-color: var(--yk-color-margin-fill-active);
+}
+
+/* Opposite hatch direction, so the two kinds differ by pattern as well as hue. */
+.yk-region--padding {
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      var(--yk-color-padding-ink) 0 var(--yk-stroke-thin),
+      transparent var(--yk-stroke-thin) var(--yk-size-hatch)
+    ),
+    var(--yk-color-padding-fill);
+}
+
+.yk-region--padding[data-active] {
+  background-color: var(--yk-color-padding-fill-active);
+}
+
+.yk-layer--hover .yk-region {
+  opacity: var(--yk-opacity-subtle);
+}
+
+/* Outline and tag ------------------------------------------------------ */
+
+.yk-outline {
+  border: var(--yk-stroke-thin) solid var(--yk-color-select);
+  box-shadow: 0 0 0 var(--yk-stroke-thin) var(--yk-color-halo);
+}
+
+.yk-layer--hover .yk-outline {
+  border-style: dashed;
+}
+
+.yk-tag {
+  display: flex;
+  align-items: center;
+  gap: var(--yk-spacing-s);
+  max-width: var(--yk-size-panel);
+  height: var(--yk-size-control-xs);
+  padding: 0 var(--yk-spacing-s-nudge);
+  border-radius: var(--yk-radius-small);
+  background: var(--yk-color-select);
+  box-shadow: 0 0 0 var(--yk-stroke-thin) var(--yk-color-halo);
+  color: var(--yk-color-on-strong);
+  white-space: nowrap;
+}
+
+.yk-tag__name {
+  overflow: hidden;
+  font-weight: var(--yk-font-weight-semibold);
+  text-overflow: ellipsis;
+}
+
+.yk-tag__size {
+  flex: none;
+  font-family: var(--yk-font-family-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
+.yk-layer--hover .yk-tag {
+  background: var(--yk-color-surface);
+  color: var(--yk-color-text);
+}
+
+/* Handles --------------------------------------------------------------
+   A handle is a number you can drag. When its region is too thin to hold
+   the number, it collapses to a bar and shows the number on hover or drag. */
+
+.yk-handle {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--yk-color-on-accent);
+  font: inherit;
+  pointer-events: auto;
+  touch-action: none;
+  translate: -50% -50%;
+  user-select: none;
+}
+
+.yk-handle[data-axis='y'] {
+  min-width: var(--yk-size-hit-long);
+  min-height: var(--yk-size-hit-short);
+  cursor: ns-resize;
+}
+
+.yk-handle[data-axis='x'] {
+  min-width: var(--yk-size-hit-short);
+  min-height: var(--yk-size-hit-long);
+  cursor: ew-resize;
+}
+
+.yk-handle__bar,
+.yk-handle__value {
+  border: var(--yk-stroke-thin) solid var(--yk-color-on-accent);
+  box-shadow: 0 0 0 var(--yk-stroke-thin) var(--yk-color-halo);
+}
+
+.yk-handle[data-kind='margin'] .yk-handle__bar,
+.yk-handle[data-kind='margin'] .yk-handle__value {
+  background: var(--yk-color-margin);
+}
+
+.yk-handle[data-kind='padding'] .yk-handle__bar,
+.yk-handle[data-kind='padding'] .yk-handle__value {
+  background: var(--yk-color-padding);
+}
+
+.yk-handle__bar {
+  display: none;
+  border-radius: var(--yk-radius-circular);
+}
+
+.yk-handle[data-axis='y'] .yk-handle__bar {
+  width: var(--yk-size-handle-long);
+  height: var(--yk-size-handle-short);
+}
+
+.yk-handle[data-axis='x'] .yk-handle__bar {
+  width: var(--yk-size-handle-short);
+  height: var(--yk-size-handle-long);
+}
+
+.yk-handle__value {
+  min-width: var(--yk-size-control-xs);
+  height: var(--yk-line-height-200);
+  padding: 0 var(--yk-spacing-xs);
+  border-radius: var(--yk-radius-small);
+  font-family: var(--yk-font-family-numeric);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--yk-font-weight-semibold);
+  /* The 1px border sits inside the 16px height, so the text box is 14px. */
+  line-height: var(--yk-line-height-100);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Off-screen copy used by overlay.js to measure how wide a number renders. */
+.yk-handle__value--ruler {
+  position: absolute;
+  visibility: hidden;
+}
+
+.yk-handle[data-compact] .yk-handle__bar {
+  display: block;
+}
+
+.yk-handle[data-compact] .yk-handle__value {
+  position: absolute;
+  display: none;
+}
+
+.yk-handle[data-compact]:hover .yk-handle__value,
+.yk-handle[data-compact][data-active] .yk-handle__value {
+  display: block;
+}
+
+.yk-handle[data-compact][data-axis='y'] .yk-handle__value {
+  left: calc(100% + var(--yk-spacing-xs));
+}
+
+.yk-handle[data-compact][data-axis='x'] .yk-handle__value {
+  top: calc(100% + var(--yk-spacing-xs));
+}
+
+/* Measurement lines (Alt + hover) -------------------------------------- */
+
+.yk-measure-line {
+  background: var(--yk-color-measure);
+}
+
+.yk-measure-line[data-axis='x'] {
+  height: var(--yk-stroke-thin);
+}
+
+.yk-measure-line[data-axis='y'] {
+  width: var(--yk-stroke-thin);
+}
+
+.yk-measure-value {
+  height: var(--yk-line-height-200);
+  padding: 0 var(--yk-spacing-xs);
+  border-radius: var(--yk-radius-small);
+  background: var(--yk-color-measure);
+  box-shadow: 0 0 0 var(--yk-stroke-thin) var(--yk-color-halo);
+  color: var(--yk-color-on-strong);
+  font-family: var(--yk-font-family-numeric);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--yk-font-weight-semibold);
+  translate: -50% -50%;
+  white-space: nowrap;
+}

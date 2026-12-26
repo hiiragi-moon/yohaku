@@ -1,0 +1,42 @@
+{
+  "extName": { "message": "Yohaku 余白エディター" },
+  "extDescription": { "message": "Webページのマージンとパディングをドラッグで調整し、CSSとしてコピーします。" },
+  "actionTitle": { "message": "このページの余白を編集" },
+  "restrictedPage": { "message": "このページでは使えません。ほかのWebページで開いてください。" },
+
+  "pick": { "message": "クリックで要素を選択" },
+  "shortcuts": { "message": "ショートカット" },
+  "collapse": { "message": "パネルをたたむ" },
+  "expand": { "message": "パネルをひらく" },
+  "close": { "message": "Yohakuを閉じる" },
+  "noSelection": { "message": "要素をクリックして選択" },
+  "selectParent": { "message": "親要素を選択" },
+
+  "gapRow": { "message": "行" },
+  "gapColumn": { "message": "列" },
+  "gapHint": { "message": "gapはflexとgridの要素だけで使えます" },
+  "step": { "message": "ステップ" },
+
+  "changes": { "message": "変更" },
+  "undo": { "message": "元に戻す" },
+  "redo": { "message": "やり直す" },
+  "resetAll": { "message": "すべての変更をリセット" },
+  "resetOne": { "message": "この要素をリセット" },
+  "selectChanged": { "message": "この要素を選択" },
+  "copyCss": { "message": "CSSをコピー" },
+  "copied": { "message": "コピーしました" },
+  "copyFailed": { "message": "コピーできませんでした" },
+
+  "helpDragWord": { "message": "ドラッグ" },
+  "helpHoverWord": { "message": "ホバー" },
+  "helpDrag": { "message": "値を変更" },
+  "helpDragAlt": { "message": "反対側も同じ値に" },
+  "helpDragAll": { "message": "4辺すべて同じ値に" },
+  "helpDragFine": { "message": "1px刻み（ステップが1のときは10px）" },
+  "helpMeasure": { "message": "選択中の要素からの距離を測る" },
+  "helpFocus": { "message": "margin / padding の入力欄へ移動" },
+  "helpTree": { "message": "子 / 親を選択" },
+  "helpSiblings": { "message": "次 / 前の兄弟を選択" },
+  "helpUndo": { "message": "元に戻す / やり直す" },
+  "helpEscape": { "message": "選択を解除。もう一度押すと閉じる" }
+}

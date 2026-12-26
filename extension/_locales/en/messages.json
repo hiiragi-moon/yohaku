@@ -1,0 +1,42 @@
+{
+  "extName": { "message": "Yohaku: Spacing Editor" },
+  "extDescription": { "message": "Drag to adjust margin and padding on a web page, then copy the result as CSS." },
+  "actionTitle": { "message": "Edit spacing on this page" },
+  "restrictedPage": { "message": "Can't run on this page. Open another web page." },
+
+  "pick": { "message": "Select elements by clicking" },
+  "shortcuts": { "message": "Shortcuts" },
+  "collapse": { "message": "Collapse panel" },
+  "expand": { "message": "Expand panel" },
+  "close": { "message": "Close Yohaku" },
+  "noSelection": { "message": "Click an element to select it" },
+  "selectParent": { "message": "Select parent" },
+
+  "gapRow": { "message": "row" },
+  "gapColumn": { "message": "col" },
+  "gapHint": { "message": "gap applies to flex and grid elements only" },
+  "step": { "message": "Step" },
+
+  "changes": { "message": "Changes" },
+  "undo": { "message": "Undo" },
+  "redo": { "message": "Redo" },
+  "resetAll": { "message": "Reset all changes" },
+  "resetOne": { "message": "Reset this element" },
+  "selectChanged": { "message": "Select this element" },
+  "copyCss": { "message": "Copy CSS" },
+  "copied": { "message": "Copied" },
+  "copyFailed": { "message": "Couldn't copy" },
+
+  "helpDragWord": { "message": "Drag" },
+  "helpHoverWord": { "message": "Hover" },
+  "helpDrag": { "message": "Change a value" },
+  "helpDragAlt": { "message": "Match the opposite side" },
+  "helpDragAll": { "message": "Match all four sides" },
+  "helpDragFine": { "message": "1px steps (10px when the step is 1)" },
+  "helpMeasure": { "message": "Measure the distance from the selection" },
+  "helpFocus": { "message": "Jump to the margin or padding fields" },
+  "helpTree": { "message": "Select child or parent" },
+  "helpSiblings": { "message": "Select next or previous sibling" },
+  "helpUndo": { "message": "Undo or redo" },
+  "helpEscape": { "message": "Deselect; press again to close" }
+}

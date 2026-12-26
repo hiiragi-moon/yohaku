@@ -1,0 +1,20 @@
+{
+  "name": "yohaku",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chrome extension: drag to adjust margin and padding on any web page, then copy the result as CSS.",
+  "license": "MIT",
+  "scripts": {
+    "lint:tokens": "node scripts/check-tokens.mjs",
+    "test:unit": "node --test \"tests/unit/*.test.mjs\"",
+    "test:e2e": "node --test --test-concurrency=1 \"tests/e2e/*.test.mjs\"",
+    "test": "npm run lint:tokens && npm run test:unit && npm run test:e2e",
+    "screenshots": "node scripts/screenshots.mjs",
+    "verify": "npm test && npm run screenshots",
+    "icons": "node scripts/build-icons.mjs",
+    "package": "node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}

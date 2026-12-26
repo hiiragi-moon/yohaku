@@ -1,0 +1,536 @@
+/*
+ * The floating panel. Every value comes from tokens.css.
+ * Layout: 320px wide, 12px (spacing-m) inset, 12px between groups,
+ * 4px (spacing-xs) between a control and its label.
+ */
+
+.yk-panel {
+  position: absolute;
+  top: var(--yk-spacing-l);
+  right: var(--yk-spacing-l);
+  z-index: var(--yk-layer-panel);
+  display: flex;
+  flex-direction: column;
+  width: var(--yk-size-panel);
+  max-height: calc(100% - var(--yk-spacing-l) * 2);
+  overflow: hidden;
+  border: var(--yk-stroke-thin) solid var(--yk-color-line);
+  border-radius: var(--yk-radius-xlarge);
+  background: var(--yk-color-surface);
+  box-shadow: var(--yk-shadow-16);
+  pointer-events: auto;
+  user-select: none;
+}
+
+/* Dragged position. overlay.js only sets the two custom properties. */
+.yk-panel--moved {
+  top: clamp(var(--yk-spacing-none), var(--yk-panel-y), calc(100% - var(--yk-size-control-l)));
+  right: auto;
+  left: clamp(var(--yk-spacing-none), var(--yk-panel-x), calc(100% - var(--yk-size-panel)));
+}
+
+/* Header --------------------------------------------------------------- */
+
+.yk-panel__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--yk-spacing-xs);
+  height: var(--yk-size-control-l);
+  padding: 0 var(--yk-spacing-s) 0 var(--yk-spacing-m);
+  cursor: grab;
+  touch-action: none;
+}
+
+.yk-panel[data-moving] .yk-panel__header {
+  cursor: grabbing;
+}
+
+.yk-panel__title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--yk-spacing-s);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--yk-font-size-300);
+  font-weight: var(--yk-font-weight-semibold);
+  line-height: var(--yk-line-height-300);
+}
+
+.yk-icon {
+  flex: none;
+  width: var(--yk-size-icon);
+  height: var(--yk-size-icon);
+  fill: currentColor;
+}
+
+.yk-mark__margin {
+  fill: none;
+  stroke: var(--yk-color-margin);
+  stroke-dasharray: var(--yk-spacing-xxs);
+}
+
+.yk-mark__padding {
+  fill: var(--yk-color-padding);
+}
+
+.yk-panel__body {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--yk-color-line) transparent;
+  scrollbar-width: thin;
+}
+
+.yk-panel[data-collapsed] .yk-panel__body {
+  display: none;
+}
+
+.yk-section {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--yk-spacing-m);
+  padding: var(--yk-spacing-m);
+  border-top: var(--yk-stroke-thin) solid var(--yk-color-line);
+}
+
+/* Buttons -------------------------------------------------------------- */
+
+.yk-icon-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--yk-size-control-s);
+  height: var(--yk-size-control-s);
+  padding: 0;
+  border: 0;
+  border-radius: var(--yk-radius-medium);
+  background: transparent;
+  color: var(--yk-color-text-muted);
+  cursor: pointer;
+  transition: background-color var(--yk-duration-faster) var(--yk-curve-easy-ease);
+}
+
+.yk-icon-btn:hover,
+.yk-icon-btn[aria-pressed='true'],
+.yk-icon-btn[aria-expanded='true'][data-action='help'] {
+  background: var(--yk-color-surface-raised);
+  color: var(--yk-color-text);
+}
+
+.yk-icon-btn:active {
+  background: var(--yk-color-surface-pressed);
+}
+
+.yk-icon-btn:disabled {
+  background: transparent;
+  color: var(--yk-color-text-muted);
+  cursor: default;
+  opacity: var(--yk-opacity-disabled);
+}
+
+.yk-icon-btn:focus-visible,
+.yk-button:focus-visible,
+.yk-segment__option:focus-visible {
+  outline: var(--yk-stroke-thick) solid var(--yk-color-text);
+  outline-offset: var(--yk-stroke-thin);
+}
+
+.yk-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--yk-spacing-s-nudge);
+  height: var(--yk-size-control-m);
+  padding: 0 var(--yk-spacing-m);
+  border: 0;
+  border-radius: var(--yk-radius-medium);
+  background: var(--yk-color-text);
+  color: var(--yk-color-on-accent);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--yk-font-size-300);
+  font-weight: var(--yk-font-weight-semibold);
+  line-height: var(--yk-line-height-300);
+  transition: background-color var(--yk-duration-faster) var(--yk-curve-easy-ease);
+}
+
+.yk-button__icon {
+  display: inline-flex;
+}
+
+.yk-button:hover {
+  background: var(--yk-color-text-muted);
+}
+
+.yk-button:disabled {
+  background: var(--yk-color-text);
+  cursor: default;
+  opacity: var(--yk-opacity-disabled);
+}
+
+/* Selection ------------------------------------------------------------ */
+
+.yk-selection {
+  display: flex;
+  align-items: center;
+  gap: var(--yk-spacing-s);
+  min-height: var(--yk-size-control-m);
+}
+
+.yk-selection__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--yk-font-size-300);
+  font-weight: var(--yk-font-weight-semibold);
+  line-height: var(--yk-line-height-300);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yk-selection__name[data-empty] {
+  color: var(--yk-color-text-muted);
+  font-weight: var(--yk-font-weight-regular);
+}
+
+/* Box diagram ---------------------------------------------------------- */
+
+.yk-box {
+  position: relative;
+  display: grid;
+  grid-template-rows: var(--yk-size-ring-y) auto var(--yk-size-ring-y);
+  grid-template-columns: var(--yk-size-ring-x) minmax(0, 1fr) var(--yk-size-ring-x);
+  border-radius: var(--yk-radius-medium);
+}
+
+.yk-box--margin {
+  border: var(--yk-stroke-thin) dashed var(--yk-color-margin);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--yk-color-margin-hatch) 0 var(--yk-stroke-thin),
+    transparent var(--yk-stroke-thin) var(--yk-size-hatch)
+  );
+  color: var(--yk-color-margin);
+}
+
+.yk-box--padding {
+  grid-area: 2 / 2;
+  border: var(--yk-stroke-thin) solid var(--yk-color-padding);
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      var(--yk-color-padding-hatch) 0 var(--yk-stroke-thin),
+      transparent var(--yk-stroke-thin) var(--yk-size-hatch)
+    ),
+    var(--yk-color-surface);
+  color: var(--yk-color-padding);
+}
+
+.yk-box__label {
+  position: absolute;
+  top: var(--yk-spacing-xxs);
+  left: var(--yk-spacing-s-nudge);
+  font-size: var(--yk-font-size-100);
+  line-height: var(--yk-line-height-100);
+  pointer-events: none;
+}
+
+.yk-box__content {
+  display: grid;
+  grid-area: 2 / 2;
+  place-items: center;
+  min-height: var(--yk-size-control-m);
+  border: var(--yk-stroke-thin) solid var(--yk-color-line-strong);
+  border-radius: var(--yk-radius-small);
+  background: var(--yk-color-surface-sunken);
+  color: var(--yk-color-text-muted);
+  font-family: var(--yk-font-family-numeric);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.yk-box > .yk-field {
+  place-self: center;
+}
+
+.yk-box > .yk-field[data-side='top'] {
+  grid-area: 1 / 2;
+}
+
+.yk-box > .yk-field[data-side='right'] {
+  grid-area: 2 / 3;
+}
+
+.yk-box > .yk-field[data-side='bottom'] {
+  grid-area: 3 / 2;
+}
+
+.yk-box > .yk-field[data-side='left'] {
+  grid-area: 2 / 1;
+}
+
+/* Number field: Fluent "underline" input, small (24px) ------------------- */
+
+.yk-field {
+  width: var(--yk-size-field);
+  height: var(--yk-size-control-s);
+  margin: 0;
+  padding: 0 var(--yk-spacing-xxs);
+  border: 0;
+  border-bottom: var(--yk-stroke-thin) solid var(--yk-color-line-strong);
+  border-radius: var(--yk-radius-medium) var(--yk-radius-medium) 0 0;
+  background: var(--yk-color-surface);
+  color: inherit;
+  font-family: var(--yk-font-family-numeric);
+  font-size: var(--yk-font-size-200);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--yk-line-height-200);
+  text-align: center;
+  user-select: text;
+}
+
+.yk-field:hover {
+  background: var(--yk-color-surface-raised);
+}
+
+.yk-field:focus {
+  background: var(--yk-color-surface-sunken);
+  box-shadow: inset 0 calc(var(--yk-stroke-thick) * -1) 0 currentColor;
+  outline: none;
+}
+
+.yk-field:disabled {
+  background: var(--yk-color-surface);
+  opacity: var(--yk-opacity-disabled);
+}
+
+.yk-field[aria-invalid='true'] {
+  box-shadow: inset 0 calc(var(--yk-stroke-thick) * -1) 0 var(--yk-color-measure);
+}
+
+/* Rows: gap and step --------------------------------------------------- */
+
+.yk-row {
+  display: flex;
+  align-items: center;
+  gap: var(--yk-spacing-s);
+  min-height: var(--yk-size-control-s);
+}
+
+.yk-row__label {
+  flex: none;
+  width: var(--yk-size-label);
+  color: var(--yk-color-text-muted);
+  white-space: nowrap;
+}
+
+.yk-row__label--gap {
+  color: var(--yk-color-gap);
+}
+
+/* In a row the button takes the free width, so its label can change without moving its neighbours. */
+.yk-row > .yk-button {
+  flex: 1;
+  min-width: 0;
+}
+
+.yk-inline-field {
+  display: flex;
+  align-items: center;
+  gap: var(--yk-spacing-xs);
+  color: var(--yk-color-text-muted);
+}
+
+.yk-inline-field .yk-field {
+  color: var(--yk-color-gap);
+}
+
+.yk-segment {
+  display: inline-flex;
+  gap: var(--yk-spacing-xxs);
+  padding: var(--yk-spacing-xxs);
+  border-radius: var(--yk-radius-medium);
+  background: var(--yk-color-surface-sunken);
+}
+
+.yk-segment__option {
+  min-width: var(--yk-size-control-m);
+  height: var(--yk-size-control-xs);
+  padding: 0 var(--yk-spacing-s);
+  border: 0;
+  border-radius: var(--yk-radius-small);
+  background: transparent;
+  color: var(--yk-color-text-muted);
+  cursor: pointer;
+  font-family: var(--yk-font-family-numeric);
+  font-size: var(--yk-font-size-200);
+  line-height: var(--yk-line-height-200);
+}
+
+.yk-segment__option:hover {
+  color: var(--yk-color-text);
+}
+
+.yk-segment__option[aria-checked='true'] {
+  background: var(--yk-color-surface-pressed);
+  color: var(--yk-color-text);
+  font-weight: var(--yk-font-weight-semibold);
+}
+
+/* Shortcuts ------------------------------------------------------------ */
+
+.yk-keys {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--yk-spacing-s-nudge) var(--yk-spacing-m);
+  margin: 0;
+}
+
+.yk-keys dt {
+  color: var(--yk-color-text);
+  font-weight: var(--yk-font-weight-semibold);
+}
+
+.yk-keys dd {
+  margin: 0;
+  color: var(--yk-color-text-muted);
+}
+
+/* Changes -------------------------------------------------------------- */
+
+.yk-changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--yk-spacing-xs);
+  max-height: var(--yk-size-list-max);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-color: var(--yk-color-line) transparent;
+  scrollbar-width: thin;
+}
+
+/* The whole row selects its element: the button's hit area is stretched over the row. */
+.yk-change {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--yk-spacing-xs);
+  padding: var(--yk-spacing-xs) var(--yk-spacing-xs) var(--yk-spacing-xs) var(--yk-spacing-s);
+  border-radius: var(--yk-radius-medium);
+  background: var(--yk-color-surface-sunken);
+}
+
+.yk-change:hover {
+  background: var(--yk-color-surface-raised);
+}
+
+.yk-change:has(.yk-change__select:focus-visible) {
+  outline: var(--yk-stroke-thick) solid var(--yk-color-text);
+  outline-offset: calc(var(--yk-stroke-thick) * -1);
+}
+
+.yk-change__select {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--yk-spacing-xxs);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.yk-change__select::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.yk-change__select:focus-visible {
+  outline: none;
+}
+
+/* Above the stretched hit area. */
+.yk-change > .yk-icon-btn {
+  position: relative;
+}
+
+.yk-change__name {
+  overflow: hidden;
+  font-weight: var(--yk-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yk-change__prop {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--yk-spacing-s);
+  color: var(--yk-color-text-muted);
+  font-family: var(--yk-font-family-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
+.yk-change__prop[data-kind='margin'] .yk-change__key {
+  color: var(--yk-color-margin);
+}
+
+.yk-change__prop[data-kind='padding'] .yk-change__key {
+  color: var(--yk-color-padding);
+}
+
+.yk-change__prop[data-kind='gap'] .yk-change__key {
+  color: var(--yk-color-gap);
+}
+
+.yk-sr-only {
+  position: absolute;
+  width: var(--yk-stroke-thin);
+  height: var(--yk-stroke-thin);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Fluent "small" window class (320–479px): the panel docks as a bottom sheet. */
+@media (max-width: 479px) {
+  .yk-panel,
+  .yk-panel--moved {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 50%;
+    border-width: var(--yk-stroke-thin) 0 0;
+    border-radius: var(--yk-radius-xlarge) var(--yk-radius-xlarge) 0 0;
+  }
+
+  .yk-panel__header {
+    cursor: default;
+  }
+
+  .yk-panel__header .yk-icon-btn {
+    width: var(--yk-size-control-m);
+    height: var(--yk-size-control-m);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yk-root * {
+    transition: none;
+  }
+}
